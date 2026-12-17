@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ALICE · Policy Labeling Console</title>
+  <link rel="stylesheet" href="/style.css?v=7">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#/">
+        <span class="brand-mark">A</span>
+        <span class="brand-name">ALICE</span>
+        <span class="brand-sub">Policy Console</span>
+      </a>
+      <nav class="topnav">
+        <a href="#/" data-nav="worklist">Operations</a>
+        <a href="#/policies" data-nav="policies">Policies</a>
+      </nav>
+      <div class="topbar-right">
+        <div id="status-strip" class="status-strip"></div>
+        <button class="btn primary small" id="global-submit-btn">+ Import / API</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="view"></main>
+
+  <!-- Quick Triage Slide-Over Drawer -->
+  <div id="drawer-backdrop" class="backdrop hidden"></div>
+  <aside id="drawer" class="drawer hidden" aria-hidden="true"></aside>
+
+  <!-- In-app Modal -->
+  <div id="modal-backdrop" class="backdrop hidden"></div>
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- Toast notifications -->
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <script src="/app.js?v=7"></script>
+</body>
+</html>

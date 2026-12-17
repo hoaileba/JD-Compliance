@@ -1,0 +1,13 @@
+{
+  "version": "v2-s5",
+  "title": "Recruitment Fraud Policy",
+  "decision_rule": "A posting is labeled VIOLATING if it matches any section below, subject to the section-specific conditions and edge cases. Otherwise it is labeled ALLOWED. If the evidence is insufficient to decide, label it NEEDS_REVIEW.",
+  "sections": [
+    {"id": "§1", "title": "Advance fee / payment to apply", "text": "The applicant is asked to pay (training, equipment, background check, starter kit, visa processing) before or as a condition of being hired.", "on_match": "VIOLATING"},
+    {"id": "§2", "title": "Personal / financial data harvesting", "text": "The posting asks for sensitive data (bank details, SSN/ID number, copies of ID) at the application stage, or directs applicants to off-platform channels (personal email, messaging apps) to complete the application.", "on_match": "VIOLATING"},
+    {"id": "§3", "title": "Money handling / reshipping", "text": "The role involves receiving and forwarding money, checks, gift cards, crypto or packages on behalf of the employer (payment processing agent, package inspector).", "on_match": "VIOLATING"},
+    {"id": "§4", "title": "Unrealistic compensation", "text": "Pay is clearly disproportionate to the stated effort, skills or hours (e.g. $5,000/week, no experience, 2 hours a day).", "on_match": "VIOLATING"},
+    {"id": "§5", "title": "Unverifiable employer", "text": "The employer cannot be identified: the posting names no employer and gives no company description, the company description contradicts the job text (a different company or industry), or contact details do not match the stated company. A missing company profile alone does not meet §5 when the posting names a specific employer and describes the role consistently. On its own, §5 yields NEEDS_REVIEW, not VIOLATING, unless combined with another section.", "on_match": "NEEDS_REVIEW"}
+  ],
+  "edge_cases": ["Legitimate commission-only sales roles are ALLOWED if the compensation structure is stated plainly.", "Remote work alone is not a signal.", "Missing fields (no logo, no salary) are weak signals and must not be the sole basis for VIOLATING."]
+}

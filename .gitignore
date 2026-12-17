@@ -1,0 +1,14 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite*
+data/raw/
+artifacts/*.jsonl
+artifacts/*.json
+artifacts/dev*
+.pytest_cache/
+logs/
+*.drawio.bkp
+.DS_Store

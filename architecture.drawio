@@ -1,0 +1,350 @@
+<mxfile host="app.diagrams.net" modified="2026-12-17T03:35:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="mvp-architecture" name="1. MVP Architecture (Docker)">
+    <mxGraphModel dx="1960" dy="1160" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1960" pageHeight="1160" math="0" shadow="1" background="#F8FAFC">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="t1_title" value="&lt;b&gt;ALICE MVP Architecture (Docker Compose · 7 Services)&lt;/b&gt; &amp;middot; FastAPI + RabbitMQ + Celery + Batch DB Writer + Redis Hot Cache" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=17;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1440" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== COL 1: FRONTEND & CLIENTS ==================== -->
+        <mxCell id="grp_fe" value="Frontend &amp; Clients" style="swimlane;startSize=34;rounded=1;arcSize=8;fillColor=#EEF2FF;strokeColor=#4F46E5;strokeWidth=1.5;fontFamily=Helvetica;fontStyle=1;fontSize=13;fontColor=#1E1B4B;swimlaneFillColor=#F8FAFF;" vertex="1" parent="1">
+          <mxGeometry x="40" y="95" width="220" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="fe_ui" value="&lt;b&gt;Admin Console UI&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;app/static/&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;fillColor=#FFFFFF;strokeColor=#4F46E5;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="grp_fe">
+          <mxGeometry x="25" y="55" width="170" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="fe_mp" value="&lt;b&gt;Marketplace / Upload&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;JSON · CSV · DOCX · PDF&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;fillColor=#FFFFFF;strokeColor=#4F46E5;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="grp_fe">
+          <mxGeometry x="25" y="180" width="170" height="85" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== COL 2: BACKEND, CACHE & DB ==================== -->
+        <mxCell id="api" value="&lt;b&gt;FastAPI Backend&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;:8000 · API + Services&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;fillColor=#FFFFFF;strokeColor=#4F46E5;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="370" y="95" width="260" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="redis_cache" value="&lt;b&gt;Redis Hot Cache&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;Read &lt;10ms · Policy &amp; Task&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=16;shadow=1;fillColor=#F5F3FF;strokeColor=#7C3AED;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="370" y="300" width="260" height="120" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pg_db" value="&lt;b&gt;PostgreSQL 16&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;7 Tables · Immutable · Outbox&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=18;shadow=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="370" y="545" width="260" height="140" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== COL 3: RABBITMQ BROKER (PIPE SHAPES) ==================== -->
+        <mxCell id="grp_queues" value="RabbitMQ Broker (AMQP · Durable + Manual ACK)" style="swimlane;startSize=34;rounded=1;arcSize=8;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=1.5;fontFamily=Helvetica;fontStyle=1;fontSize=13;fontColor=#78350F;swimlaneFillColor=#FFFCF5;" vertex="1" parent="1">
+          <mxGeometry x="780" y="95" width="300" height="670" as="geometry" />
+        </mxCell>
+        <mxCell id="q_label_online" value="&lt;b&gt;q:label:online&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;Live Traffic · Priority 10&lt;/font&gt;" style="shape=mxgraph.flowchart.direct_data;whiteSpace=wrap;html=1;shadow=1;fillColor=#FFFFFF;strokeColor=#4F46E5;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="grp_queues">
+          <mxGeometry x="25" y="55" width="250" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="q_label_backfill" value="&lt;b&gt;q:label:backfill&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;Policy Relabel · Priority 0&lt;/font&gt;" style="shape=mxgraph.flowchart.direct_data;whiteSpace=wrap;html=1;shadow=1;fillColor=#FFFFFF;strokeColor=#D97706;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="grp_queues">
+          <mxGeometry x="25" y="170" width="250" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="q_write_online" value="&lt;b&gt;q:write:online&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;Online Results Buffer&lt;/font&gt;" style="shape=mxgraph.flowchart.direct_data;whiteSpace=wrap;html=1;shadow=1;fillColor=#FFFFFF;strokeColor=#059669;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="grp_queues">
+          <mxGeometry x="25" y="300" width="250" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="q_write_backfill" value="&lt;b&gt;q:write:backfill&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;Backfill Results Buffer&lt;/font&gt;" style="shape=mxgraph.flowchart.direct_data;whiteSpace=wrap;html=1;shadow=1;fillColor=#FFFFFF;strokeColor=#059669;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="grp_queues">
+          <mxGeometry x="25" y="415" width="250" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="q_dlq" value="&lt;b&gt;q:dlq&lt;/b&gt;&lt;br&gt;&lt;font color='#E11D48'&gt;Dead-Letter Queue&lt;/font&gt;" style="shape=mxgraph.flowchart.direct_data;whiteSpace=wrap;html=1;shadow=1;fillColor=#FFF1F2;strokeColor=#E11D48;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="grp_queues">
+          <mxGeometry x="25" y="545" width="250" height="75" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== COL 4: CELERY WORKERS & WRITER ==================== -->
+        <mxCell id="w_online" value="&lt;b&gt;Celery worker-online&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;c=4 Threads · acks_late&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1230" y="105" width="270" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="w_backfill" value="&lt;b&gt;Celery worker-backfill&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;c=2 Threads · Beat 2s Outbox&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1230" y="260" width="270" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="writer" value="&lt;b&gt;Batch DB Writer&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;50 items / 200ms · Manual ACK&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1230" y="460" width="270" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== COL 5: S6 LABELER, LLM & ROUTER HISTORY ==================== -->
+        <mxCell id="llm" value="&lt;b&gt;S6 Labeler + Managed LLM (Haiku 5.5)&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;S3 Prompt · S4 on_match · S5 Router&lt;br&gt;5s / 20s HTTP · 35s Deadline&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;fillColor=#F5F3FF;strokeColor=#7C3AED;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1630" y="155" width="280" height="130" as="geometry" />
+        </mxCell>
+
+        <mxCell id="router_hist" value="&lt;b&gt;Router Fraud History&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;Dev + Analyst Hashes (0 Eval Leakage)&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=16;shadow=1;fillColor=#FFF1F2;strokeColor=#E11D48;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1630" y="385" width="280" height="125" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== BOTTOM TIER: MONITORING & LOGGING LAYER ==================== -->
+        <mxCell id="grp_mon" value="Observability &amp; Logging Layer (All services write ./logs/*.jsonl · Solid = Built, Dashed = Planned)" style="swimlane;startSize=34;rounded=1;arcSize=8;fillColor=#F1F5F9;strokeColor=#475569;strokeWidth=1.5;fontFamily=Helvetica;fontStyle=1;fontSize=13;fontColor=#0F172A;swimlaneFillColor=#F8FAFC;" vertex="1" parent="1">
+          <mxGeometry x="40" y="870" width="1870" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="mon_logs" value="&lt;b&gt;Rotating JSONL Logs (Built)&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;All services write ./logs/*.jsonl + llm_traces.jsonl (redacted)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;fillColor=#FFFFFF;strokeColor=#059669;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="grp_mon">
+          <mxGeometry x="35" y="55" width="490" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="mon_svc" value="&lt;b&gt;External Monitor Service (Planned — Not Built)&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;Read-Only ./logs :ro + poll /health · /api/stats · /api/dlq&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=6 4;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;fontColor=#475569;" vertex="1" parent="grp_mon">
+          <mxGeometry x="690" y="55" width="490" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="mon_alerts" value="&lt;b&gt;Automated Alerts (Planned) · DLQ Replay (Built)&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;Planned: p95 / PSI drift alerts · Built: UI button &amp; POST /api/dlq/replay&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=6 4;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;fontColor=#475569;" vertex="1" parent="grp_mon">
+          <mxGeometry x="1345" y="55" width="490" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== CONNECTORS ==================== -->
+        <mxCell id="e1" value="HTTP" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#4F46E5;startArrow=classic;endArrow=classic;exitX=1;exitY=0.25;entryX=0;entryY=0.5;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="grp_fe" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e2" value="Read &lt;10ms" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#7C3AED;startArrow=classic;endArrow=classic;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="api" target="redis_cache">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e3" value="Commit / Search" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#059669;exitX=0;exitY=0.75;entryX=0;entryY=0.5;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="api" target="pg_db">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="305" y="170" />
+              <mxPoint x="305" y="615" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e4" value="Celery Online" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2.5;strokeColor=#4F46E5;exitX=1;exitY=0.35;entryX=0;entryY=0.5;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="api" target="q_label_online">
+          <mxGeometry x="-0.35" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="705" y="130" />
+              <mxPoint x="705" y="185" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e5" value="Policy Relabel" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#D97706;dashed=1;exitX=1;exitY=0.72;entryX=0;entryY=0.35;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="api" target="q_label_backfill">
+          <mxGeometry x="0.3" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="685" y="167" />
+              <mxPoint x="685" y="290" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e6" value="Outbox 90s → q:label:*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#D97706;dashed=1;exitX=1;exitY=0.4;entryX=0;entryY=0.35;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="pg_db" target="grp_queues">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="730" y="601" />
+              <mxPoint x="730" y="315" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e7" value="Celery #1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2.5;strokeColor=#4F46E5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="q_label_online" target="w_online">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1140" y="185" />
+              <mxPoint x="1140" y="160" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e8" value="Celery #2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#D97706;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="q_label_backfill" target="w_backfill">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1140" y="300" />
+              <mxPoint x="1140" y="315" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e9a" value="S6 Label" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#7C3AED;startArrow=classic;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.3;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="w_online" target="llm">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1560" y="160" />
+              <mxPoint x="1560" y="194" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e9b" value="S6 Label" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#7C3AED;dashed=1;startArrow=classic;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.72;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="w_backfill" target="llm">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1560" y="315" />
+              <mxPoint x="1560" y="249" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e9c" value="S5 Lookup" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#E11D48;dashed=1;exitX=0.5;exitY=0;entryX=0.5;entryY=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="router_hist" target="llm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e10a" value="Result / Error + ACK" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2.5;strokeColor=#059669;exitX=0.2;exitY=1;entryX=1;entryY=0.35;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="w_online" target="q_write_online">
+          <mxGeometry x="0.35" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1284" y="238" />
+              <mxPoint x="1155" y="238" />
+              <mxPoint x="1155" y="420" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e10b" value="Result / Error + ACK" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#059669;dashed=1;exitX=0.25;exitY=1;entryX=1;entryY=0.35;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="w_backfill" target="q_write_backfill">
+          <mxGeometry x="0.4" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1298" y="395" />
+              <mxPoint x="1180" y="395" />
+              <mxPoint x="1180" y="535" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e11a" value="Batch #1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2.5;strokeColor=#059669;exitX=1;exitY=0.72;entryX=0;entryY=0.25;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="q_write_online" target="writer">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1120" y="445" />
+              <mxPoint x="1120" y="492" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e11b" value="Batch #2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#059669;dashed=1;exitX=1;exitY=0.72;entryX=0;entryY=0.68;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="q_write_backfill" target="writer">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1130" y="560" />
+              <mxPoint x="1130" y="548" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e12" value="Bulk TX (50/200ms)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2.5;strokeColor=#059669;exitX=0.45;exitY=1;entryX=0.5;entryY=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="writer" target="pg_db">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1352" y="795" />
+              <mxPoint x="500" y="795" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e12b" value="Sync Cache" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#7C3AED;dashed=1;exitX=0.7;exitY=1;entryX=1;entryY=0.5;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="writer" target="redis_cache">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1419" y="830" />
+              <mxPoint x="665" y="830" />
+              <mxPoint x="665" y="360" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e13_in" value="LLM Fail (4xx or &gt;=3 tries)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#E11D48;exitX=0;exitY=0.88;entryX=1;entryY=0.5;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="writer" target="q_dlq">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1160" y="574" />
+              <mxPoint x="1160" y="677" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e13_replay" value="Replay DLQ" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#E11D48;dashed=1;exitX=0;exitY=0.5;entryX=1;entryY=0.9;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="q_dlq" target="api">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="755" y="677" />
+              <mxPoint x="755" y="185" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="em1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#94A3B8;dashed=1;" edge="1" parent="grp_mon" source="mon_logs" target="mon_svc"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="em2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#94A3B8;dashed=1;" edge="1" parent="grp_mon" source="mon_svc" target="mon_alerts"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="scale-up-architecture" name="2. Scale-Up 10x (Same Stack)">
+    <mxGraphModel dx="1880" dy="920" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1880" pageHeight="920" math="0" shadow="1" background="#F8FAFC">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="s_title" value="&lt;b&gt;ALICE Target Scale-Up 10x (Same Stack)&lt;/b&gt; &amp;middot; Nginx + FastAPI Cluster + RabbitMQ + Celery Pools + Redis + Postgres Replicas" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=17;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1440" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s_lb" value="&lt;b&gt;Nginx LB + RBAC&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;HTTPS · JWT Auth&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;fillColor=#FFFFFF;strokeColor=#4F46E5;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="210" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s_api" value="&lt;b&gt;FastAPI (×N)&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;Stateless Replicas&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;fillColor=#FFFFFF;strokeColor=#4F46E5;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="370" y="110" width="230" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s_pg" value="&lt;b&gt;PostgreSQL&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;Primary + Replica + PgBouncer&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=18;shadow=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="360" y="395" width="250" height="145" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s_q" value="&lt;b&gt;RabbitMQ Cluster (AMQP)&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;online · backfill · write · dlq&lt;/font&gt;" style="shape=mxgraph.flowchart.direct_data;whiteSpace=wrap;html=1;shadow=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="740" y="95" width="280" height="95" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s_cache" value="&lt;b&gt;Redis Cache + Limiter&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;Hot KV · RPM/TPM Token Bucket&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=16;shadow=1;fillColor=#F5F3FF;strokeColor=#7C3AED;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="740" y="255" width="280" height="115" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s_writer" value="&lt;b&gt;Batch Writer (×2)&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;Bulk TX + Cache Sync + ACK&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="740" y="435" width="280" height="105" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s_won" value="&lt;b&gt;Celery Online Pool (×N)&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;Dedicated Live Pool&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="90" width="260" height="105" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s_wbf" value="&lt;b&gt;Celery Backfill Pool (×M)&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;Throttled Pool (Singleton Beat ×1)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="260" width="260" height="105" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s_llm" value="&lt;b&gt;Managed LLM API (S6)&lt;/b&gt;&lt;br&gt;&lt;font color='#64748B'&gt;Haiku 5.5 · Prompt Cache · Batch API · S5 Router&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;fillColor=#F5F3FF;strokeColor=#7C3AED;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="1550" y="160" width="280" height="125" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s_mon" value="&lt;b&gt;Independent Monitor Service (:ro)&lt;/b&gt; — &lt;font color='#64748B'&gt;Per-host ./logs/*.jsonl · /api/stats · p95 ≤ 60s / DLQ Alerts&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;fillColor=#F1F5F9;strokeColor=#475569;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="40" y="690" width="1790" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="se1" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#4F46E5;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="s_lb" target="s_api"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="se2" value="Write / Query" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#059669;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="s_api" target="s_pg"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="se3" value="Enqueue" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#D97706;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="s_api" target="s_q"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="se4" value="Read &lt;10ms" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#7C3AED;startArrow=classic;endArrow=classic;exitX=0.75;exitY=1;entryX=0;entryY=0.5;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="s_api" target="s_cache">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="543" y="312" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="se5" value="acks_late" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2.5;strokeColor=#059669;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="s_q" target="s_won"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="se6" value="Backfill" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#D97706;dashed=1;exitX=1;exitY=0.75;entryX=0;entryY=0.5;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="s_q" target="s_wbf">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1080" y="166" />
+              <mxPoint x="1080" y="312" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="se7" value="Infer" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#7C3AED;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="s_won" target="s_llm"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="se8" value="Infer" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#7C3AED;dashed=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="s_wbf" target="s_llm"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="se9_on" value="q:write:online" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#059669;exitX=0.15;exitY=1;entryX=1;entryY=0.25;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="s_won" target="s_writer">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1199" y="215" />
+              <mxPoint x="1115" y="215" />
+              <mxPoint x="1115" y="461" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="se9" value="q:write:backfill" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#059669;exitX=0.5;exitY=1;entryX=1;entryY=0.5;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="s_wbf" target="s_writer">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1290" y="487" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="se10" value="Bulk TX" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#059669;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="s_writer" target="s_pg"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="se11" value="Logs + Metrics" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#475569;dashed=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=#FFFFFF;spacing=2;" edge="1" parent="1" source="s_writer" target="s_mon"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

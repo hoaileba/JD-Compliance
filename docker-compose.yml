@@ -1,0 +1,131 @@
+# docker compose up --build   ->  Postgres + RabbitMQ + Redis + API/UI + Celery Online/Backfill Workers + Batch DB Writer
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: alice
+      POSTGRES_PASSWORD: alice
+      POSTGRES_DB: alice
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alice"]
+      interval: 2s
+      retries: 30
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: alice
+      RABBITMQ_DEFAULT_PASS: alice
+    ports:
+      - "15672:15672"
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://alice:alice@db:5432/alice
+      RABBITMQ_URL: amqp://alice:alice@rabbitmq:5672/%2F
+      REDIS_URL: redis://redis:6379/0
+      DEFAULT_POLICY_VERSION: ${DEFAULT_POLICY_VERSION:-v2-s5}
+      LOG_DIR: /srv/logs
+    volumes:
+      - ./logs:/srv/logs
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker-online:
+    build: .
+    command: ["celery", "-A", "app.celery_app", "worker", "-Q", "q:label:online", "--pool=threads", "-c", "4", "-n", "online@%h", "--loglevel=info"]
+    stop_grace_period: 40s
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://alice:alice@db:5432/alice
+      RABBITMQ_URL: amqp://alice:alice@rabbitmq:5672/%2F
+      REDIS_URL: redis://redis:6379/0
+      DEFAULT_POLICY_VERSION: ${DEFAULT_POLICY_VERSION:-v2-s5}
+      LOG_DIR: /srv/logs
+    volumes:
+      - ./logs:/srv/logs
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # lets LLM_BASE_URL point at Ollama on the host
+
+  worker-backfill:
+    build: .
+    command: ["celery", "-A", "app.celery_app", "worker", "-Q", "q:outbox,q:label:backfill", "-B", "-s", "/tmp/celerybeat-schedule", "--pool=threads", "-c", "2", "-n", "backfill@%h", "--loglevel=info"]
+    stop_grace_period: 40s
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://alice:alice@db:5432/alice
+      RABBITMQ_URL: amqp://alice:alice@rabbitmq:5672/%2F
+      REDIS_URL: redis://redis:6379/0
+      DEFAULT_POLICY_VERSION: ${DEFAULT_POLICY_VERSION:-v2-s5}
+      LOG_DIR: /srv/logs
+    volumes:
+      - ./logs:/srv/logs
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # lets LLM_BASE_URL point at Ollama on the host
+
+  writer:
+    build: .
+    command: ["python", "-m", "app.writer"]
+    stop_grace_period: 15s
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://alice:alice@db:5432/alice
+      RABBITMQ_URL: amqp://alice:alice@rabbitmq:5672/%2F
+      REDIS_URL: redis://redis:6379/0
+      DEFAULT_POLICY_VERSION: ${DEFAULT_POLICY_VERSION:-v2-s5}
+      LOG_DIR: /srv/logs
+    volumes:
+      - ./logs:/srv/logs
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  rabbitmqdata:
+  redisdata:
