@@ -33,6 +33,7 @@ celery_app.conf.update(
     result_serializer="json",
     worker_hijack_root_logger=False,
     worker_redirect_stdouts=False,
+    task_send_sent_event=True,
     broker_connection_retry_on_startup=True,
     beat_schedule={
         "relay-outbox": {

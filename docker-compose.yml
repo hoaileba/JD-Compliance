@@ -60,7 +60,7 @@ services:
 
   worker-online:
     build: .
-    command: ["celery", "-A", "app.celery_app", "worker", "-Q", "q:label:online", "--pool=threads", "-c", "4", "-n", "online@%h", "--loglevel=info"]
+    command: ["celery", "-A", "app.celery_app", "worker", "-Q", "q:label:online", "--pool=threads", "-c", "4", "-E", "-n", "online@%h", "--loglevel=info"]
     stop_grace_period: 40s
     env_file: .env
     environment:
@@ -83,7 +83,7 @@ services:
 
   worker-backfill:
     build: .
-    command: ["celery", "-A", "app.celery_app", "worker", "-Q", "q:outbox,q:label:backfill", "-B", "-s", "/tmp/celerybeat-schedule", "--pool=threads", "-c", "2", "-n", "backfill@%h", "--loglevel=info"]
+    command: ["celery", "-A", "app.celery_app", "worker", "-Q", "q:outbox,q:label:backfill", "-B", "-s", "/tmp/celerybeat-schedule", "--pool=threads", "-c", "2", "-E", "-n", "backfill@%h", "--loglevel=info"]
     stop_grace_period: 40s
     env_file: .env
     environment:
@@ -123,6 +123,18 @@ services:
       rabbitmq:
         condition: service_healthy
       redis:
+        condition: service_healthy
+
+  flower:
+    image: mher/flower:2.0
+    environment:
+      CELERY_BROKER_URL: amqp://alice:alice@rabbitmq:5672/%2F
+      FLOWER_BROKER_API: http://alice:alice@rabbitmq:15672/api/
+      FLOWER_PORT: "5555"
+    ports:
+      - "5555:5555"
+    depends_on:
+      rabbitmq:
         condition: service_healthy
 
 volumes:

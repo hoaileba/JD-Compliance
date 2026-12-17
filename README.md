@@ -12,8 +12,8 @@ Labels job postings against a **versioned, editable policy** with an LLM, cites 
 
 ```bash
 cp .env.example .env          # set LLM_PROVIDER=openai + LLM_API_KEY (OpenRouter, Haiku 5.5 as evaluated), or keep mock
-docker compose up --build     # Postgres + RabbitMQ + Redis + API/UI + Celery Online/Backfill + Batch Writer
-# Open http://localhost:8000 in your browser (RabbitMQ UI: http://localhost:15672, alice/alice)
+docker compose up --build     # Postgres + RabbitMQ + Redis + API/UI + Celery Online/Backfill + Batch Writer + Flower
+# Open http://localhost:8000 (Admin UI), http://localhost:5555 (Flower), http://localhost:15672 (RabbitMQ, alice/alice)
 ```
 
 With `LLM_PROVIDER=mock`, the stack runs offline for UI testing (`NEEDS_REVIEW` stub). For live inference, point any OpenAI-compatible `/chat/completions` endpoint in `.env`:
