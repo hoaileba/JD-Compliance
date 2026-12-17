@@ -1,0 +1,5 @@
+.env
+.venv/
+models/
+data/fake_job_postings.csv
+__pycache__/

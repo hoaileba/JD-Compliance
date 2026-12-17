@@ -1,0 +1,4 @@
+# GPU image for the small-model experiments (training + local inference).
+FROM nvcr.io/nvidia/pytorch:25.03-py3
+RUN pip install --no-cache-dir "transformers>=4.46,<5" "peft>=0.13" "accelerate>=1.0"
+WORKDIR /lab

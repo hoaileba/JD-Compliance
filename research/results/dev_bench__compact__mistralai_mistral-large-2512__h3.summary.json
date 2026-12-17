@@ -1,0 +1,63 @@
+{
+  "n": 200,
+  "failed": 0,
+  "system_fallbacks": 9,
+  "repaired": 33,
+  "confusion_matrix": {
+    "fraud": {
+      "VIOLATING": 13,
+      "NEEDS_REVIEW": 29,
+      "ALLOWED": 8
+    },
+    "legit": {
+      "VIOLATING": 13,
+      "NEEDS_REVIEW": 58,
+      "ALLOWED": 79
+    }
+  },
+  "primary": {
+    "precision": 0.5,
+    "recall": 0.26,
+    "f1": 0.3421,
+    "tp": 13,
+    "fp": 13,
+    "fn": 37
+  },
+  "screening": {
+    "precision": 0.3717,
+    "recall": 0.84,
+    "f1": 0.5153,
+    "tp": 42,
+    "fp": 71,
+    "fn": 8
+  },
+  "fpr_violating": 0.0867,
+  "review_rate": {
+    "fraud": 0.58,
+    "legit": 0.3867,
+    "all": 0.435
+  },
+  "latency_ms": {
+    "p50": 2959,
+    "p95": 7333,
+    "mean": 3699
+  },
+  "tokens": {
+    "input": 339019,
+    "output": 56496
+  },
+  "cost_usd_total": 0.231,
+  "cost_usd_per_1000": 1.1549,
+  "config": {
+    "split": "dev_bench",
+    "model": "mistralai/mistral-large-2512",
+    "variant": "compact",
+    "prompt_hash": "a4ee70f9b948f2db",
+    "policy": "v1",
+    "dataset_revision": "a751f55136a26da3c36e26aa207a9e187ca24b45",
+    "concurrency": 8,
+    "wall_s_this_run": 99.0,
+    "rows_this_run": 200,
+    "throughput_per_s": 2.02
+  }
+}

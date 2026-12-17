@@ -1,0 +1,63 @@
+{
+  "n": 200,
+  "failed": 0,
+  "system_fallbacks": 4,
+  "repaired": 23,
+  "confusion_matrix": {
+    "fraud": {
+      "VIOLATING": 4,
+      "NEEDS_REVIEW": 30,
+      "ALLOWED": 16
+    },
+    "legit": {
+      "VIOLATING": 2,
+      "NEEDS_REVIEW": 38,
+      "ALLOWED": 110
+    }
+  },
+  "primary": {
+    "precision": 0.6667,
+    "recall": 0.08,
+    "f1": 0.1429,
+    "tp": 4,
+    "fp": 2,
+    "fn": 46
+  },
+  "screening": {
+    "precision": 0.4595,
+    "recall": 0.68,
+    "f1": 0.5484,
+    "tp": 34,
+    "fp": 40,
+    "fn": 16
+  },
+  "fpr_violating": 0.0133,
+  "review_rate": {
+    "fraud": 0.6,
+    "legit": 0.2533,
+    "all": 0.34
+  },
+  "latency_ms": {
+    "p50": 4112,
+    "p95": 12436,
+    "mean": 5081
+  },
+  "tokens": {
+    "input": 316680,
+    "output": 198389
+  },
+  "cost_usd_total": 0.9815,
+  "cost_usd_per_1000": 4.9073,
+  "config": {
+    "split": "dev_bench",
+    "model": "google/gemini-3.6-flash",
+    "variant": "compact",
+    "prompt_hash": "a4ee70f9b948f2db",
+    "policy": "v1",
+    "dataset_revision": "a751f55136a26da3c36e26aa207a9e187ca24b45",
+    "concurrency": 8,
+    "wall_s_this_run": 130.4,
+    "rows_this_run": 200,
+    "throughput_per_s": 1.53
+  }
+}

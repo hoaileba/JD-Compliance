@@ -1,0 +1,63 @@
+{
+  "n": 400,
+  "failed": 0,
+  "system_fallbacks": 4,
+  "repaired": 16,
+  "confusion_matrix": {
+    "fraud": {
+      "VIOLATING": 14,
+      "NEEDS_REVIEW": 61,
+      "ALLOWED": 25
+    },
+    "legit": {
+      "VIOLATING": 0,
+      "NEEDS_REVIEW": 113,
+      "ALLOWED": 187
+    }
+  },
+  "primary": {
+    "precision": 1.0,
+    "recall": 0.14,
+    "f1": 0.2456,
+    "tp": 14,
+    "fp": 0,
+    "fn": 86
+  },
+  "screening": {
+    "precision": 0.3989,
+    "recall": 0.75,
+    "f1": 0.5208,
+    "tp": 75,
+    "fp": 113,
+    "fn": 25
+  },
+  "fpr_violating": 0.0,
+  "review_rate": {
+    "fraud": 0.61,
+    "legit": 0.3767,
+    "all": 0.435
+  },
+  "latency_ms": {
+    "p50": 4454,
+    "p95": 7406,
+    "mean": 4720
+  },
+  "tokens": {
+    "input": 889610,
+    "output": 340569
+  },
+  "cost_usd_total": 0.2592,
+  "cost_usd_per_1000": 0.6481,
+  "config": {
+    "split": "eval",
+    "model": "anthropic/claude-haiku-5.5",
+    "variant": "compact",
+    "prompt_hash": "a4ee70f9b948f2db",
+    "policy": "v1",
+    "dataset_revision": "a751f55136a26da3c36e26aa207a9e187ca24b45",
+    "concurrency": 8,
+    "wall_s_this_run": 237.4,
+    "rows_this_run": 400,
+    "throughput_per_s": 1.69
+  }
+}

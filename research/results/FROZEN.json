@@ -1,0 +1,14 @@
+{
+  "model": "anthropic/claude-haiku-5.5",
+  "variant": "compact",
+  "prompt_hash": "a4ee70f9b948f2db",
+  "reasoning": "provider default (on)",
+  "temperature": 0,
+  "max_tokens": 1500,
+  "max_field_chars": 4000,
+  "policy_version": "v1",
+  "policy_hash": "9f90fcb4d4c08bd8",
+  "dataset_revision": "a751f55136a26da3c36e26aa207a9e187ca24b45",
+  "frozen_at": "2026-12-16",
+  "chosen_because": "best on dev_bench (200 rows): screening R 0.84, primary P 1.00, 7 repairs/3 fallbacks, p95 7.5s, $0.68/1k; reasoning-off rejected (screening R 0.76, 45 repairs)"
+}

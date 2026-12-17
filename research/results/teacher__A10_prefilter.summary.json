@@ -1,0 +1,50 @@
+{
+  "split": "teacher",
+  "n": 2000,
+  "haiku_calls": 0.685,
+  "haiku_s4": {
+    "legit_to_violating": "4/1500",
+    "fraud_to_allowed": "123/500",
+    "screening_recall": 0.754,
+    "legit_review": 0.41,
+    "review_at_4.8pct": 0.421,
+    "primary": {
+      "precision": 0.9385,
+      "recall": 0.122,
+      "f1": 0.2159,
+      "tp": 61,
+      "fp": 4,
+      "fn": 439
+    }
+  },
+  "qwen_alone": {
+    "legit_to_violating": "219/1500",
+    "fraud_to_allowed": "52/500",
+    "screening_recall": 0.896,
+    "legit_review": 0.469,
+    "review_at_4.8pct": 0.471,
+    "primary": {
+      "precision": 0.4593,
+      "recall": 0.372,
+      "f1": 0.411,
+      "tp": 186,
+      "fp": 219,
+      "fn": 314
+    }
+  },
+  "prefilter_s4": {
+    "legit_to_violating": "4/1500",
+    "fraud_to_allowed": "130/500",
+    "screening_recall": 0.74,
+    "legit_review": 0.362,
+    "review_at_4.8pct": 0.374,
+    "primary": {
+      "precision": 0.9385,
+      "recall": 0.122,
+      "f1": 0.2159,
+      "tp": 61,
+      "fp": 4,
+      "fn": 439
+    }
+  }
+}

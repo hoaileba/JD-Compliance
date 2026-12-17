@@ -3,13 +3,15 @@
 Labels job postings against a **versioned, editable policy** with an LLM, cites **verbatim evidence** validated server-side with character offsets, and preserves full audit history in PostgreSQL.
 
 - [DESIGN.md](DESIGN.md): system architecture (Part A), scaling/cost analysis, and MVP trade-offs
-- [RESULTS.md](RESULTS.md): fixed 400-posting evaluation, S0–S6 / A1–A8 comparisons, and local load benchmark
+- [RESULTS.md](RESULTS.md): fixed 400-posting evaluation, S0–S6 / A1–A10 comparisons (incl. a self-hosted Qwen3.5-9B), and local load benchmark
+- [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md): how the MVP is built (schema, queues, cache, timeouts, decision log)
+- [research/](research/README.md): the experiment harness and every per-posting result; recomputes all RESULTS tables offline
 - [architecture.drawio](architecture.drawio) ([SVG render](docs/images/system-design.drawio.svg)): full MVP & 10× scale-up diagrams
 
 ## Quick start (Docker Compose)
 
 ```bash
-cp .env.example .env          # set LLM_PROVIDER=openai, LLM_API_KEY, LLM_MODEL (or keep mock)
+cp .env.example .env          # set LLM_PROVIDER=openai + LLM_API_KEY (OpenRouter, Haiku 5.5 as evaluated), or keep mock
 docker compose up --build     # Postgres + RabbitMQ + Redis + API/UI + Celery Online/Backfill + Batch Writer
 # Open http://localhost:8000 in your browser (RabbitMQ UI: http://localhost:15672, alice/alice)
 ```

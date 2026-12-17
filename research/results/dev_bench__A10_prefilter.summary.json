@@ -1,0 +1,65 @@
+{
+  "split": "dev_bench",
+  "n": 200,
+  "haiku_calls": 0.67,
+  "haiku_s4": {
+    "legit_to_violating": "0/150",
+    "fraud_to_allowed": "8/50",
+    "screening_recall": 0.84,
+    "legit_review": 0.44,
+    "review_at_4.8pct": 0.454,
+    "primary": {
+      "precision": 1.0,
+      "recall": 0.1,
+      "f1": 0.1818,
+      "tp": 5,
+      "fp": 0,
+      "fn": 45
+    }
+  },
+  "qwen_alone": {
+    "legit_to_violating": "21/150",
+    "fraud_to_allowed": "2/50",
+    "screening_recall": 0.96,
+    "legit_review": 0.433,
+    "review_at_4.8pct": 0.438,
+    "primary": {
+      "precision": 0.5,
+      "recall": 0.42,
+      "f1": 0.4565,
+      "tp": 21,
+      "fp": 21,
+      "fn": 29
+    }
+  },
+  "prefilter_s4": {
+    "legit_to_violating": "0/150",
+    "fraud_to_allowed": "8/50",
+    "screening_recall": 0.84,
+    "legit_review": 0.367,
+    "review_at_4.8pct": 0.385,
+    "primary": {
+      "precision": 1.0,
+      "recall": 0.1,
+      "f1": 0.1818,
+      "tp": 5,
+      "fp": 0,
+      "fn": 45
+    }
+  },
+  "prefilter_s4_router": {
+    "legit_to_violating": "0/150",
+    "fraud_to_allowed": "0/50",
+    "screening_recall": 1.0,
+    "legit_review": 0.367,
+    "review_at_4.8pct": 0.392,
+    "primary": {
+      "precision": 1.0,
+      "recall": 0.1,
+      "f1": 0.1818,
+      "tp": 5,
+      "fp": 0,
+      "fn": 45
+    }
+  }
+}

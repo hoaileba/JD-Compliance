@@ -1,171 +1,160 @@
-# ALICE — Agentic Policy Labeling System Design
+# ALICE — Policy Labeling System Design (Part A)
 
-> **Scope:** Covers both the **built MVP** (7 Docker Compose services) and the **production architecture** (scaled out to 10×) using the same portable stack (`FastAPI + PostgreSQL + RabbitMQ + Redis + Celery` + managed LLM APIs—zero cloud vendor lock-in). Token, latency, and API cost figures are calibrated to the frozen eval and local benchmark in [RESULTS.md](RESULTS.md); multi-node sizing/infra remain planning estimates.
+Production design for labeling 200k job postings a day against an editable policy. Measured numbers come from
+the frozen 400-posting eval and a local benchmark ([RESULTS.md](RESULTS.md)); production sizing is a planning
+estimate. How the MVP is built (schema, queues, timeouts) is in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md).
 
----
+## 1. Architecture
 
-## 1. Architecture Overview & Data Flow
+[![Production architecture](docs/images/production-architecture.svg)](docs/images/production-architecture.svg)
 
-ALICE classifies job postings against an **editable versioned policy** (`VIOLATING`, `ALLOWED`, or `NEEDS_REVIEW`) backed by **verbatim quotes with character offsets**, rather than guessing historical `fraudulent` labels. A **bounded single-pass agent** (`+ <= 1` deterministic repair) beats autonomous multi-agent loops because the policy fits in context, postings are independent, and tools add latency/cost variance without gain.
+1. **Ingest.** The API stores the posting and its labeling task in one Postgres transaction (outbox), queues the
+   task and returns 202.
+2. **Queue.** RabbitMQ keeps live traffic and policy backfill in separate queues and worker pools, so a relabel
+   never slows new postings.
+3. **Label.** A worker runs the agent (§2): one call to Claude Haiku 5.5 through a managed API, then deterministic
+   checks and the repeat-fraud router.
+4. **Store.** A batch writer commits up to 50 results per transaction. Postgres is the source of truth and audit
+   log; Redis caches the latest label for the marketplace (< 10 ms).
 
-### 1.1 Built MVP (7 Docker Compose Services)
+**Where models run:** a managed API, so there is no GPU fleet to size for 5× bursts and no cold starts. A
+self-hosted model was measured and rejected (§2.3). The MVP (`docker compose up`, 7 services) runs the same code
+at smaller scale; the differences are listed in IMPLEMENTATION.md.
 
-Run via `docker compose up --build` ([docker-compose.yml](docker-compose.yml); [architecture.drawio](architecture.drawio)):
+[![MVP architecture as built (click to enlarge)](docs/images/system-design.drawio.svg)](docs/images/system-design.drawio.svg)
 
-[![ALICE MVP architecture (click to enlarge)](docs/images/system-design.drawio.svg)](docs/images/system-design.drawio.svg)
+## 2. Agent design
 
-1. **Ingest (`api`):** Validates input (stripping `fraudulent`), writes `Posting + Task(pending)` to **PostgreSQL**, pushes to **RabbitMQ** (`q:label:online` prio 10, `q:label:backfill` prio 0), and returns `202`.
-2. **Label (`worker-online` `-c 4` / `worker-backfill` `-c 2`):** Celery (`acks_late=True`, `prefetch=1`) runs the **S6** pipeline (`<= 35s`), pushes output to `q:write:*`, then ACKs `q:label:*` (isolating backfill from live traffic).
-3. **Batch Commit & Cache (`writer`):** Coalesces `<= 50` items / `200ms` (`q:write:online` first) into **1 Postgres TX** (`Decision + TaskAttempt`), updates **Redis** hot KV (`<10ms` HTTP), routes poison jobs to `q:dlq`, then `basic_ack`s.
-4. **Recovery (`q:outbox`):** Celery Beat (`2s`) runs `relay_outbox` (`FOR UPDATE SKIP LOCKED`) to re-queue tasks stalled `> 90s`.
-
-### 1.2 Production Architecture (same code, scaled out)
-
-![Production architecture](docs/images/production-architecture.svg)
-
-Live traffic and backfill never share a queue or a worker pool, so a policy relabel cannot slow new postings.
-Not drawn, to keep the data path readable:
-- **Rate control:** a Redis token bucket reserves LLM quota for the online pool; backfill uses what is left and runs through the Batch API.
-- **Failures:** retries with backoff, then a dead-letter queue the analyst UI can replay; an outbox relay re-sends tasks a crashed worker held for more than 90 s.
-- **Router history:** the MVP reads dev fraud hashes from a JSON file plus analyst-confirmed decisions from Postgres; production keeps them as Redis sets.
-- **Scale-out at 10×:** PgBouncer, Postgres partitioned by `created_at`, a read replica for analyst search (see §4).
-
-| Concern | Built MVP (`docker-compose.yml`) | Production (scales to 10×) |
-|---|---|---|
-| **Queues & workers** | RabbitMQ 6 durable queues; `worker-online` (`-c 4`), `worker-backfill` (`-c 2 -B`) | Quorum queues; auto-scaled online + throttled backfill; **singleton** Beat (`×1`) |
-| **Model serving** | `anthropic/claude-haiku-5.5` via OpenRouter / Anthropic API (no GPU cluster) | Same managed API + **Prompt Caching** (rubric prefix) + **Batch API** for backfill |
-| **Rate control** | Celery `-c 4` / `-c 2` thread pools + `429 Retry-After` backoff | Global Redis RPM/TPM token bucket reserving headroom for `online` |
-| **Database & cache** | Single Postgres 16 + `writer.py` (50/200ms); Redis hot KV (`<10ms` HTTP) | Primary + PgBouncer + Read Replica (analyst search); Redis AOF replication |
-| **Backfill** | `POST /api/policies/{ver}/relabel` queues all latest postings | Cursor-paged **selective backfill** (live-only, section-scoped) via Batch API (`-50%`) |
-| **Security & audit** | Secret-redacted `./logs/*.jsonl`; open local API | Nginx + JWT/RBAC; Zero-Data-Retention (ZDR) API terms + encrypted uploads |
-
----
-
-## 2. Agent Design, Grounding & Safeguards
+### 2.1 Steps
 
 ```mermaid
-flowchart TD
-  IN["Raw Posting + Pinned Policy"] --> NORM["1. clean_posting: strip 'fraudulent', keep nulls"]
-  NORM --> MSG["2. build_messages / render_posting: System Prompt + Policy + Posting (<= 4,000 chars/field) in <<<POSTING>>>"]
-  MSG --> CALL{"3. Call Managed LLM (<= 35s)"}
-  CALL -->|"Timeout / 429 / 5xx / 401"| ERR["Raise ProviderError -> Writer Retry / q:dlq"]
-  CALL -->|"HTTP 200"| VAL["4. Validator: JSON + Pydantic + Known Section + Verbatim Substring + Offsets"]
-  VAL -->|"Valid"| AGG["5. S4 Aggregator (on_match) + S5 History Router"]
-  AGG --> OK["Persist Decision (evidence, section_checks, route, tokens)"]
-  VAL -->|"Invalid / Hallucinated quote"| REP{"Repairs < 1?"}
-  REP -->|"Yes"| CALL
-  REP -->|"No"| FB["Fallback: NEEDS_REVIEW (system_generated=true)"]
+flowchart LR
+  IN["Posting +<br/>pinned policy"] --> CALL["LLM call<br/>policy in prompt"]
+  CALL -->|"reply"| VAL{"Valid?<br/>schema, sections,<br/>verbatim quotes"}
+  VAL -->|"yes"| AGG["Label from section answers<br/>+ policy rules, then router"]
+  VAL -->|"no: repair once"| CALL
+  VAL -->|"no, after repair"| FB["NEEDS_REVIEW<br/>system-generated"]
+  CALL -->|"timeout / 429 / 5xx"| ERR["Retry, then<br/>dead-letter queue"]
 ```
 
-### 2.1 Model & Pipeline Choices
-- **Hosting (Managed API vs Self-Hosting):** Uses managed HTTPS (`claude-haiku-5.5` via OpenRouter / Anthropic API) to avoid GPU ops, idle capacity during `5×` bursts, and cold starts—and because the Zero-FP winner is proprietary (revisit self-hosting only under hard data residency if an open-weight model clears `0` FP on eval).
-- **Model Selection (`Haiku 5.5`):** API alternatives on 200-row `dev_bench` (`A5` `GPT-5.6 Luna`, `A6` `Mistral Large`, `A7` `Llama 4`, [RESULTS.md](RESULTS.md) §3) caused **`9–16` false accusations** on `150` legit jobs. Only Claude models hit `0` FP; `Haiku 5.5` beat `Sonnet`/`Opus` on recall (`0.84` vs `0.70`/`0.66`) at `11–27×` lower cost.
-- **No Model Cascade:** Larger models (`A3`/`A4`) cut dev recall (`-14..18 pp`). Even running Sonnet only on the `30%` `NEEDS_REVIEW` slice (`~$2.18/1k` vs `$1M+/mo` human labor) dropped review `45% → 26%` by flipping **`7/50` dev frauds to `ALLOWED`**. **`v2-s5` + `$0` `S5` router** cut review `45% → 34%` dev (`40% → 30%` eval) while holding **`0.92–0.94` recall**.
+- **Policy at run time.** The policy is versioned JSON; the prompt has no rules of its own. The model answers
+  yes / no / unclear for every section it is given and quotes its evidence.
+- **Label computed in code.** Each section declares what it yields when met (`on_match`: VIOLATING or
+  NEEDS_REVIEW), so a policy change can change the decision logic without a code change. VIOLATING needs a
+  verified quote.
+- **Evidence.** Every quote must appear verbatim in the untruncated posting; the server stores its field and
+  character offsets for highlighting. Missing fields are recorded as observations, never as quotes.
+- **Router.** An ALLOWED posting whose contact or text template matches known fraud is sent to review. The router
+  never changes the policy label.
+- **No tools.** The policy fits in the prompt and postings are independent (tool-using agent: §2.3).
 
-### 2.2 Core Safeguards (`S6` Pipeline)
-- **Checklist + Rules (`S3+S4`):** LLM outputs per-section `"yes"`/`"no"`/`"unclear"`; `aggregate_decision()` maps `on_match` in `policies/*.json` + verified quotes to the label (no code edits for rule changes). Clarified `§5` (`v2-s5`) avoids flagging missing `company_profile` when an employer is named consistently.
-- **Repeat-Fraud Router (`S5`):** Matches dataset `#EMAIL/#URL/#PHONE` tokens and template hashes against dev/analyst-confirmed fraud history, setting `route="review"` on `ALLOWED` hits **without altering labels** *(prod: raw contact canonicalization, allowlists, Redis Sets with eviction on `approved`)*.
-- **Injection & Grounding:** Drops `fraudulent`; wraps untrusted text in `<<<POSTING>>>` with zero tools/URLs (blocks tool abuse/SSRF; residual label-manipulation risk is mitigated by delimiter escaping, offline adversarial tests, and `S5`). Server matches quotes verbatim in **untruncated** text (`observations` holds missing fields).
-- **Confidence & Faults:** Uncalibrated `confidence` is display-only. Ambiguity → `NEEDS_REVIEW`; provider faults raise `ProviderError` (`MAX_ATTEMPTS=3` or `q:dlq`, never silent `ALLOWED`).
+### 2.2 Uncertainty and failures
 
----
+- Ambiguity yields NEEDS_REVIEW with the sections marked unclear.
+- An invalid answer is repaired once with the exact errors; if still invalid, the posting goes to review marked
+  system-generated (4 of 400 on eval).
+- Provider failures never become labels: retries with backoff (3 attempts), then a dead-letter queue analysts can
+  replay; 400/401/402/403 go there at once.
+- Confidence is shown but never used to decide (not calibrated). Posting text is untrusted: it sits between
+  markers, the model has no tools, and the prompt says to ignore instructions inside it.
 
-## 3. Data Model & Policy Lifecycle
+### 2.3 Model choice (made on dev data before the single eval run)
 
-### 3.1 PostgreSQL Schema (7 Tables — `app/database/schema.py`)
+- **Claude Haiku 5.5.** On 150 legitimate dev postings, GPT-5.6 Luna, Mistral Large and Llama 4 (A5–A7) made 9–16
+  false takedowns and GPT-5-nano failed validation on most outputs; the Claude models made none. Haiku caught more
+  fraud than Sonnet and Opus (A3, A4; screening recall 0.84 vs 0.70 / 0.66) at 11–27× less cost. On 2,000 more dev
+  postings Haiku made 4 false takedowns in 1,500 (0.27%), so zero is not a guarantee.
+- **No escalation to a larger model.** Simulated on dev, sending Haiku's NEEDS_REVIEW cases (52% of postings) to
+  Sonnet costs $4.45 per 1,000 and lets 8 of 50 frauds through (recall 0.84 → 0.68).
+- **Self-hosted Qwen3.5-9B** (vLLM, 2× A40) made 41 false takedowns in 300 on eval (A9), so it cannot label alone. As a
+  pre-filter (A10) in front of Haiku it kept 0 false takedowns and the same recall, cut Haiku calls by a third and review
+  load from 40% to 33%, but its p95 of 32 s breaks our 20 s budget.
+- **Tool-using agent (A8):** 95 of 100 eval frauds caught, at 3.6× the cost and 2.5× the p95. Few-shot examples (A1)
+  lost recall; one call per section (A2) cost 2.5× more.
 
-| Table | Purpose | Key Invariants |
-|---|---|---|
-| `postings` | Immutable posting revisions | `Unique(job_id, content_hash)` so stored `start/end` quote offsets stay exact |
-| `policies` | Versioned policy JSON | `version` unique, `body_hash`, `status` (`draft`/`published`), `<= 1` `is_active` |
-| `batches` / `batch_tasks` | Bulk upload tracking | Join `(batch_id, task_id)` preserves batch counts across idempotent task reuse |
-| `tasks` | Idempotent jobs & Outbox | `idempotency_key = sha256(posting_id\|policy_id\|config_hash)`, `priority`, `attempts`, `claimed_at` |
-| `decisions` | Append-only AI + Human verdict | `label`, `sections_key`, `evidence` (offsets), `observations`, `section_checks`, `route`, `resolution` |
-| `task_attempts` | Per-attempt execution audit | `attempt`, `status`, `error_code`, `retryable`, `queue_wait_ms`, `inference_ms`, `repaired`, tokens |
+## 3. Scaling
 
-### 3.2 RabbitMQ (6 Queues) & Redis Hot Cache (`rabbitmq.py`, `cache.py`, `celery_app.py`)
-- **RabbitMQ (Durable + Manual ACK):** `q:label:online`, `q:label:backfill`, `q:outbox` (Beat 2s), `q:write:online`, `q:write:backfill`, `q:dlq`.
-- **Redis Hot Cache:** `task:{id}` (`3600s` status/attempt logs), `decision:latest:{job_id}` (`86400s` `<10ms` HTTP reads), `policy:active` & `policy:v:{ver}` (invalidated on change).
+Sizing uses the eval averages (4.71 s, 1.03 calls, 2,246 input / 820 output tokens per posting) at 70% worker
+utilization (Little's law):
 
-### 3.3 Policy Changes, Pinning & Selective Backfill
-1. **Publish vs. Rollback (`activate`):** `POST /publish` freezes draft, enables `is_active`, and updates Redis `policy:active` (cached `/latest` responses stay warm with `stale: true`). `POST /activate` (rollback) also deletes `decision:latest:*` so `v1` decisions serve immediately while keeping `v2` history; queued tasks retain their pinned `policy_id`.
-2. **Selective Backfill *(Prod scale-up; MVP `/relabel` queues all latest)*:** Sync `is_live`/`expires_at` to skip `60–75%` expired jobs (`3–4×` smaller) and scope by changed section (`v1 → v2-s5` re-labels only active `§5` `NEEDS_REVIEW`; new bans like `§6` keyword-filter `ALLOWED` items first on Batch API).
+| Workload | Postings/s | Worker slots | Tokens/min (in / out) |
+|---|---:|---:|---:|
+| Average, 200k/day | 2.3 | ~16 | 0.3M / 0.1M |
+| Peak, 5× | 11.6 | ~78 | 1.6M / 0.6M |
+| Peak + full 30-day backfill in 24 h (6M) | 81.0 | ~545 | 10.9M / 4.0M |
+| 10× peak | 115.7 | ~779 | 15.6M / 5.7M |
 
----
+- **Peak.** Online workers autoscale on the age of the oldest message; a Redis token bucket reserves LLM quota for
+  online traffic, so backfill slows first.
+- **Backfill after a policy change.** Tasks are pinned to their policy version. Publishing does not relabel; an
+  analyst applies the new version, which queues low-priority work on the provider's Batch API. Production limits it
+  to live postings (assumed 60–75% of a 30-day window has expired; to be measured) that the changed sections can
+  affect. Until relabeled, the API returns `stale: true`. Rollback re-activates the old version; history is kept.
+- **Latency.** Target: 95% labeled within 60 s. The 35 s task deadline covers retries and the repair. Measured
+  locally on 20 postings: end-to-end p95 15.4 s.
 
-## 4. Scaling, Reliability & Latency Budget
+**What breaks first.**
 
-### 4.1 Capacity Sizing (`L = λ × W` at `70%` utilization)
-Calibrated to **`S6` (`v2-s5`) fixed-400 eval** ([RESULTS.md](RESULTS.md) §2.4): **`4.71s`** mean wall time (`p50=4.3s`, `p95=7.3s`, incl. `1.03` calls/posting), **`2,246 in / 820 out`** avg tokens:
+1. **Analysts.** At 30% NEEDS_REVIEW, 200k postings a day mean 60,000 reviews: about 2,000 hours a day, or
+   350–375 full-time analysts at 2 min per review, against $126 a day of API spend; at 10×, about 3,500 analysts.
+   Controls: a fixed daily review budget with priority tiers (router hits first, §5-only last), the reworded §5
+   (step S6 in §5: −10 points), the Qwen pre-filter once it is fast enough, and a verified employer domain at submission.
+2. **LLM quota.** Provider rate limits break long before Postgres or workers; the token bucket protects online
+   traffic and backfill uses the Batch API's separate quota.
+3. **Postgres at 10×.** PgBouncer, partitioning by `created_at`, a read replica for analyst search.
 
-| Workload | Rate (/s) | Conc. Calls | Slots @ 70% | Tokens/min (`2,246 in / 820 out`) |
-|---|---:|---:|---:|---:|
-| Average online (`200k/day`) | `2.31` | `~11` | `~16` | `0.31M in / 0.11M out` |
-| Peak online (`5× avg`) | `11.57` | `~55` | `~78` | `1.56M in / 0.57M out` |
-| 30d full backfill in 24h (`6M` worst-case*) | `69.44` | `~327` | `~467` | `9.36M in / 3.41M out` |
-| **Peak + 24h full backfill** | **`81.02`** | **`~382`** | **`~545`** | **`10.92M in / 3.98M out`** |
-| 10× peak online | `115.74` | `~545` | `~779` | `15.60M in / 5.69M out` |
-| 10× peak + 10× full backfill | `810.19` | `~3,816` | `~5,451` | `109.2M in / 39.8M out` |
+## 4. Cost
 
-*\*Selective live-only filtering (§3.3) cuts backfill volume `3–4×` (`~1.5M–2M`); section-scoped updates up to `10×`.*
+Billed cost per 1,000 postings measured on eval (dev where marked); 6M new postings and 4 backfills a month.
+Infrastructure adds about $1,000 a month (planning estimate). Prompt caching could save another 11–15% once the
+fixed prompt prefix (~800 tokens) is padded past the provider's cache minimum.
 
-- **Bottleneck #1 — Operational (Breaks First): Human Review Queue:** At `200k/day` and `30%` `NEEDS_REVIEW`, humans face `60,000` reviews/day = **`~2,000` hrs/day (`~250` daily 8h shifts ≈ `~350–375` FTEs for 7-day coverage at `~160–173` hrs/mo)** vs `~$126/day` API spend. Production pairs **Fixed Daily Review Budget + 3-Tier Triage** (*Tier 1 `<15m`*: `S5` hits `25/25` precision + high-risk cues; *Tier 2*: `§5` anomalies up to cap; *Tier 3 overflow*: soft-allow + post-hoc sampling) with **upstream employer-form validation** (requiring company name + verified domain).
-- **Bottleneck #2 — Technical: LLM Quotas:** Provider RPM/TPM limits break before Postgres/Python. Reserve `online` quota via Redis token bucket, offload backfill to separate-quota Batch API, and add PgBouncer/`created_at` partitioning/read replicas at 10×.
-
-### 4.2 `60s` p95 SLO, Timeouts, Scaling & Recovery
-- **Measured Local Benchmark ([RESULTS.md](RESULTS.md) §6):** Ingest **`56.5ms` p50 / `70.5ms` p95**; E2E **`9.35s` p50 / `15.35s` p95** (`<= 60s`); Redis **`7.13ms` p50 / `9.16ms` p95** @ `681.8 QPS`.
-- **3-Layer Timeouts:** `5s`/`20s` HTTP → **`35s` task deadline** (in-worker retries + 1× repair; cross-attempt Outbox retries trade latency for durability beyond `60s`) → **`90s` Outbox lease recovery**.
-- **Zero-Downtime Scaling:** `docker compose up -d --scale worker-online=4 --no-recreate` scales live without restarting other containers; `stop_grace_period: 40s` (`> 35s`) drains active threads cleanly.
-
-| Failure Mode | Built-in Protection | Recovery |
-|---|---|---|
-| LLM `5xx` / timeout | Exponential backoff (`2^attempt`s, max `3` attempts) → `failed` + `q:dlq` | `POST /api/dlq/replay` (or UI button) |
-| `401/402/403/400` | `retryable=false` → straight to `q:dlq` (zero wasted retries) | Fix credentials, replay DLQ |
-| Backfill `429` storm | Isolated in `q:label:backfill`; honors `Retry-After` | `online` continues uninterrupted |
-| Worker/Writer/Broker crash | Unacked AMQP requeue + `90s` Outbox + DB fallback on Redis miss | Automatic claim or Outbox re-dispatch |
-
----
-
-## 5. Cost Model (Measured OpenRouter Spend & Scale Projections)
-
-Formula: `cost/1k = 1000 × (in × in_rate + out × out_rate) / 1e6` (from [RESULTS.md](RESULTS.md) §2.4 eval & §3 `dev_bench`):
-
-| Strategy | `/1k` | 6M new/mo | 6M + 4 backfills/mo | Notes |
+| Strategy | $ / 1k | 6M / month | + 4 backfills | Note |
 |---|---:|---:|---:|---|
-| **`S6` + Selective Live (`~2M`) + Batch API (`-50%`)** *(target)* | **`$0.63` / `$0.315`** | **`$3,780`** | **`$6,300`** *(6M + 4×2M)* | Cuts backfill `6×` (`$15,120 → $2,520`) by skipping expired jobs + Batch API |
-| **`S6` (`Haiku 5.5 + v2-s5 + S5`, 30M worst-case)** | **`$0.63`** *(eval)* | **`$3,780`** | **`$18,900`** *(30M)* | Measured default (`2,246 in / 820 out`; `0/300` FP, `92%` screen recall) |
-| **`S5` (`Haiku 5.5 + v1 + S5`)** | `$0.65` *(eval)* | `$3,900` | `$19,500` *(30M)* | `v1` baseline (`93%` screen recall, `40%` review) |
-| **`A8` Tool-using Orchestrator** | `$2.27` *(eval)* | `$13,620` | `$68,100` *(30M)* | Rejected (`3.6×` cost, `2.5×` p95 latency vs `S6` eval) |
-| **`A3` `Sonnet 5.5` only** | `$7.26` *(dev)* | `$43,560` | `$217,800` *(30M)* | Rejected (`11×` cost, `-14 pp` dev recall `0.70`—disqualifies cascade) |
+| **Haiku + router, selective backfill on Batch API** | 0.63 / 0.32 | $3,780 | $6,300 | ~2M live postings per backfill at 50% batch price |
+| Haiku + router, full 6M backfills | 0.63 | $3,780 | $18,900 | measured configuration |
+| Haiku → Sonnet on review cases *(dev, simulated)* | 4.45 | $26,700 | $133,500 | 8 of 50 more frauds allowed |
+| Sonnet 5.5 on everything *(dev)* | 7.26 | $43,560 | $217,800 | screening recall 0.70 vs 0.84 |
 
-- **Prompt Caching (~`11–15%` Extra Savings):** At Haiku's `1:5` pricing (`$0.10/M` in vs `$0.50/M` out on `S6`), input is only `35%` of spend (`65%` output). `SYSTEM_PROMPT + v2-s5` (`3,206` chars ≈ `750–850` tokens) sits just under provider `1,024–2,048` token minimums—adding `~300` tokens of static rubric unlocks prefix caching (`$0.63 → ~$0.53–$0.55/1k`).
-- **Infra & Human Review:** Infra placeholder ~`$1,000/mo` (~`$0.167/1k` at `6M`). At `6M/mo` (`2 min/review`), cutting `NEEDS_REVIEW` from `v1` (`39–40%` = `78k–80k` hrs/mo) to `v2-s5` (`30%` = `60k` hrs/mo = **`~350–375` FTEs**) saves **`18,000–20,000` analyst-hours/mo (`~600–667` hrs/day)**; enforced via §4.1 budget controls.
+- **Humans dominate.** At 2 min per review and an assumed $20 an hour, 30% review load costs about $1.2M a month,
+  roughly 300× the API bill; every 5 points of review load is about 10,000 analyst-hours a month.
 
----
+## 5. Evaluation and quality over time
 
-## 6. Evaluation, Drift Alerts & Safe Rollout
+**Offline.** We built the labeler one step at a time. Each step adds one thing, so its effect can be measured
+on its own. Choices were made on development data (the postings outside the fixed
+400), frozen, then run once on the fixed 400.
 
-- **Offline Eval & Analyst UI:** Frozen 400 eval ([RESULTS.md](RESULTS.md)); UI provides 7-pill triage, inline quotes, `task_attempts`, policy diff/`.docx/.pdf` import, rollback, and DLQ replay (`GET /api/dlq` API).
-- **Drift Detection & 3 Rollout Gates** *(Prod blueprint; MVP persists `resolution`, `system_generated`, `policy_sections`)*:
+| Step | What it adds to the step before |
+|---|---|
+| S0 | Keyword rules (regular expressions), no AI model: the baseline |
+| S1 | One call to Claude Haiku 5.5 that returns a label, with no checking of its answer |
+| S2 | Answer checking: valid JSON, known sections, every quote found word for word; one retry, then human review |
+| S3 | Checklist prompt: the model answers yes / no / unclear per policy section before labeling (fewer false takedowns) |
+| S4 | The label is computed by code from those answers and the rules in the policy file, not by the model |
+| **S5** | **Repeat-fraud router: an ALLOWED posting whose contact or text template matches a known scam goes to review. Selected.** |
+| S6 | §5 reworded (policy v2-s5) so a missing company profile alone is not suspicious; a proposal, as it changes the brief's policy |
 
-  | Metric | Baseline | Warn | Page / Action |
-  |---|---:|---|---|
-  | `system_generated` fallback | `1.0%` | `> 2%` (1h) | `> 5%` → inspect provider/schema, rollback |
-  | Daily `NEEDS_REVIEW` rate | `30%` | `±5 pp` vs 7d | `> 40%` → engage Tier 3 overflow (`+5 pp = +10k hrs/mo`) |
-  | Per-section rate (`§1..§6`) | 7d base | `> 2×` or `PSI > 0.2` | Audit new scam campaign or policy ambiguity |
-  | Override (`VIOL → approved`) | `0%` | `> 1%` daily | `> 2%` → pause auto-takedown, route to review |
-  | Delayed reports (`ALLOWED`) | Cohort | `> 1.5×` base | Mine campaign, update `S5` / policy draft |
+Alternatives we measured and rejected are named A1–A10 (§2.3; numbers in RESULTS.md §3).
 
-  **Rollout Gates:** *Offline* (`0%` FP on dev + regression) → *Shadow* (`24h` / `1k–5k` live, `50–100` audited disagreements) → *Canary* (`5% → 25% → 100%` / `24–48h` with auto-rollback). Feedback (`decisions.resolution`) drives version-gated policy/prompt drafts—never unsupervised online weights.
+On the fixed 400, S5 labeled 0 of 300 legitimate postings VIOLATING, let 7 of 100 frauds through as ALLOWED, and
+would send 40% of postings to review at the real 4.8% fraud rate. For the fraudulent class: counting only VIOLATING
+as a fraud prediction, precision is 1.00, recall 0.14 and F1 0.25; counting everything sent to an analyst
+(VIOLATING or NEEDS_REVIEW) as flagged, precision is 0.45, recall 0.93 and F1 0.61. Confusion matrices are in RESULTS.md §2.
+Recall of VIOLATING is low because gold marks fraudulent accounts, not policy violations: most frauds contain no
+sentence that breaks §1–§4. The next evaluation asset is 100–150 postings labeled by analysts against the policy.
 
----
+**In production.** Analysts resolve daily stratified samples of all three labels. Alerts:
 
-## 7. MVP Decision Log & Known Limitations
+| Signal | Baseline | Warn | Act |
+|---|---:|---|---|
+| System-generated fallbacks | 1.0% | > 2% in 1 h | > 5%: check provider and schema, consider rollback |
+| NEEDS_REVIEW share | 30% | ± 5 points vs 7 days | > 40%: overflow tier, look for drift |
+| Share of each section | 7-day baseline | > 2× or PSI > 0.2 | look for a new scam pattern or an ambiguous rule |
+| Analyst overturns VIOLATING | n/a yet | > 1% of sample | > 2%: stop automatic takedown |
+| User reports on ALLOWED | 7/30-day cohorts | > 1.5× | update router history or draft a policy change |
 
-| Area | MVP Choice | Production Upgrade |
-|---|---|---|
-| **Queue & writer** | RabbitMQ (`acks_late`) + Celery pools + `writer.py` (`50/200ms`) | Quorum queues + singleton Beat + global Redis RPM/TPM limiter |
-| **Hot cache** | Redis KV (`decision:latest:*`, `policy:*`, `task:*`) | Replication + AOF for `<10ms` HTTP reads cleanly isolated from queues |
-| **Pipeline & UI** | **S6** (`Haiku 5.5` + `S4` + `S5` + `v2-s5`); Vanilla JS UI | Incremental Redis Sets for `S5`; React/Next.js only if UI complexity grows |
-
-**Known MVP Limitations:** (1) No auth/RBAC on local MVP endpoints; (2) `writer.py` polls `q:write:*` with `50ms` idle backoff to batch cleanly; (3) Beat (`-B`) runs embedded in `worker-backfill` (extract singleton Beat before scaling backfill replicas); (4) `dashboard_stats()` aggregates in Python & `enqueue_backfill()` submits in 1 request; (5) multi-replica workers share `./logs/worker.jsonl` unless switched to `stdout`; (6) no cross-container Redis RPM/TPM bucket yet, and `build_live_router_history()` queries resolved decisions per task (move to incremental Redis Sets with eviction on `approved`).
+**Safe rollout** of a policy or model: offline gate (no false takedowns on regression set and dev) → shadow run on
+1,000–5,000 live postings, with 50–100 disagreements reviewed by the policy owner → canary 5% → 25% → 100% by
+employer, with automatic rollback on any "Act" threshold. Analyst resolutions feed policy drafts and regression
+cases, never online weight updates.

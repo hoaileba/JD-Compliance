@@ -1,0 +1,196 @@
+{
+ "policy": "v1",
+ "note": "Demos picked from gold_train/teacher, no description/profile sibling in dev_bench or eval. Answers by claude-sonnet-5.5 (compact), validated, reviewed by hand.",
+ "demos": [
+  {
+   "job_id": "13460",
+   "split": "gold_train/teacher",
+   "teaches": "explicit unrealistic pay -> VIOLATING",
+   "posting": {
+    "title": "Great Part Time Jobs & Cash In Hand Jobs.",
+    "company_profile": null,
+    "description": "Great Part Time Jobs &amp; Cash In Hand Jobs. No Experience Required And Never Any Fees. Work Anytime 1 To 2 Hrs Daily In Free Time. Earn Easily $400 To $500 Extra Per Day. Totally Free To Join &amp; Suitable For All. Take Action &amp; Get Started Here:- #URL_3642a95d0b2308884802999b8ba4f004b69950c970d00995af84c2270b7b570c#",
+    "requirements": "No Experience Required And Never Any Fees",
+    "benefits": "Totally Free To Join &amp; Suitable For All.",
+    "location": "AU, NSW, Sydney",
+    "department": null,
+    "salary_range": "40-50",
+    "employment_type": "Part-time",
+    "required_experience": "Not Applicable",
+    "required_education": null,
+    "industry": "Marketing and Advertising",
+    "function": null,
+    "telecommuting": 0,
+    "has_company_logo": 0,
+    "has_questions": 0
+   },
+   "answer": {
+    "section_checks": {
+     "§1": "no",
+     "§2": "no",
+     "§3": "no",
+     "§4": "yes",
+     "§5": "yes"
+    },
+    "label": "VIOLATING",
+    "policy_sections": [
+     "§4",
+     "§5"
+    ],
+    "evidence": [
+     {
+      "section": "§4",
+      "field": "description",
+      "quote": "Work Anytime 1 To 2 Hrs Daily In Free Time. Earn Easily $400 To $500 Extra Per Day."
+     },
+     {
+      "section": "§4",
+      "field": "requirements",
+      "quote": "No Experience Required And Never Any Fees"
+     }
+    ],
+    "observations": [
+     "company_profile is missing and no company is named",
+     "Job duties are not described at all",
+     "Application is directed to an external URL"
+    ],
+    "rationale": "The posting promises $400-$500 per day for 1-2 hours of work with no experience, which is clearly disproportionate pay (§4). The employer is unidentifiable and the duties are vague (§5), and combined with §4 this results in VIOLATING.",
+    "confidence": 0.93
+   }
+  },
+  {
+   "job_id": "17601",
+   "split": "gold_train/teacher",
+   "teaches": "only an unverifiable employer (§5 alone) -> NEEDS_REVIEW",
+   "posting": {
+    "title": "Admin Assistant Position ",
+    "company_profile": null,
+    "description": "Our Company is seeking a Part Time Admin Assistant Monday to Friday between the hours of 8.00am to 12.00pm. General office duties and interaction with a small team. We are seeking a hardworking person with a great work ethic, who is capable of working by themselves as well as in a team environment. Main Duties include: -Answering and transferring telephone calls-Entering information into the in-house database-Checking and editing important documentation-Maintaining office files and filing systems-Multi-tasking between different projects-Liaising with the project administrator-Providing assistance to the Managing Director  Requirements: The applicant must be computer literate, familiar with t [TRUNCATED]",
+    "requirements": "The applicant must be computer literate, familiar with the MS Office Suite, have excellent communication skills &amp; be well presented.  Proven skills in organization, management, oral and written communications and interpersonal skills, along with the ability to deal with a high volume of work with constantly changing priorities. Proven customer service and communication skills with internal and external clients, including the ability to deal in-person in a friendly and constructive demeanor.",
+    "benefits": "good work",
+    "location": "AU, , ",
+    "department": null,
+    "salary_range": null,
+    "employment_type": null,
+    "required_experience": null,
+    "required_education": null,
+    "industry": null,
+    "function": null,
+    "telecommuting": 0,
+    "has_company_logo": 0,
+    "has_questions": 1
+   },
+   "answer": {
+    "section_checks": {
+     "§1": "no",
+     "§2": "no",
+     "§3": "no",
+     "§4": "no",
+     "§5": "yes"
+    },
+    "label": "NEEDS_REVIEW",
+    "policy_sections": [
+     "§5"
+    ],
+    "evidence": [
+     {
+      "section": "§5",
+      "field": "description",
+      "quote": "Our Company is seeking a Part Time Admin Assistant"
+     }
+    ],
+    "observations": [
+     "company_profile is null and the employer is never named",
+     "Applications go to a redacted email address; it is unclear whether it is a company or personal address, and no sensitive data is requested",
+     "Duties and pay-related details are ordinary; no fees or money handling"
+    ],
+    "rationale": "The employer cannot be identified (no company profile, generic 'Our Company'), which on its own yields NEEDS_REVIEW. No other section applies.",
+    "confidence": 0.8
+   }
+  },
+  {
+   "job_id": "2828",
+   "split": "gold_train/teacher",
+   "teaches": "identifiable employer, nothing else -> ALLOWED",
+   "posting": {
+    "title": "Sales Managers (2x)",
+    "company_profile": "Replise was started in 2008, just a year after Twitter was launched, by a bunch of serial entrepreneurs who believed they could bridge the gap between technology and business. We focus on what we are best at: analysing social media and giving insights; so our customers can focus on what they are best at: their core business. The expertise of our research team, the flexibility of our social analytics platform and the breadth and depth of our data empower our customers. They can develop better products because we help them understand the needs and wants of their target audiences. They can keep ahead of their competitors and keep up with their industry’s cutting edge because we help them see wh [TRUNCATED]",
+    "description": "We are building an organisation that is leading the social media revolution to help brands integrate all social channels.The Sales Manager/Director will be responsible for generating revenue from, and managing relationships with, specific agencies and direct brands. They will be analysing client needs and constructing strategies to grow revenue from new clients. You’ll network with the best of them, and also strategically help build our presence.Duties &amp; Responsibilities:Growing revenue, and identifying opportunities for growth of our agency businessGrowing new client relationships to maximise client retention and satisfaction, establishing yourself as a trusted and knowledgeable contact [TRUNCATED]",
+    "requirements": "Essential Skills and Experience:3+ years selling relevant digital solutions to agenciesA broad network of up-to-date agency contactsDemonstrable experience of success against operational targets, Outstanding record of new customer acquisition",
+    "benefits": "About RepliseAt Replise, we believe in social media. We draw business insights from social media using proven market research methodologies. We help our customers get the cutting edge intelligence they need to create their strategies and define their tactics. Replise was started in 2008, just a year after Twitter was launched, by a bunch of serial entrepreneurs who believed they could bridge the gap between technology and business. We focus on what we are best at: analysing social media and giving insights; so our customers can focus on what they are best at: their core business. The expertise of our research team, the flexibility of our social analytics platform and the breadth and depth of [TRUNCATED]",
+    "location": "US, CA, Greater Los Angeles Area",
+    "department": null,
+    "salary_range": null,
+    "employment_type": "Full-time",
+    "required_experience": null,
+    "required_education": null,
+    "industry": "Research",
+    "function": "Sales",
+    "telecommuting": 0,
+    "has_company_logo": 1,
+    "has_questions": 0
+   },
+   "answer": {
+    "section_checks": {
+     "§1": "no",
+     "§2": "no",
+     "§3": "no",
+     "§4": "no",
+     "§5": "no"
+    },
+    "label": "ALLOWED",
+    "policy_sections": [],
+    "evidence": [],
+    "observations": [
+     "Company profile is detailed and consistent, with named clients and a founding year.",
+     "No salary stated, which is only a weak signal.",
+     "No payment, personal data request, or off-platform contact found."
+    ],
+    "rationale": "The posting describes a standard B2B sales role with an identifiable employer and no fee, data harvesting, money handling or unrealistic pay. No section matches.",
+    "confidence": 0.93
+   }
+  },
+  {
+   "job_id": "4304",
+   "split": "gold_train/teacher",
+   "teaches": "no logo / no salary are weak signals -> ALLOWED",
+   "posting": {
+    "title": "Android Developer",
+    "company_profile": "Our company is building the next generation of video-on-demand (VOD) in Europe and we are currently looking for the next superstar to join our growing team in Madrid. We are committed to building an all-star team who work “smart” and who encompass a “work hard, play harder” mentality. This is an exciting opportunity to be part of a fast-paced, entrepreneurial company that is shaping the future of Internet TV on a global scale.",
+    "description": "We are currently looking for the next superstar to join our growing team in Madrid. We are committed to building an all-star team who work “smart” and who encompass a “work hard, play harder” mentality.As Android Developer you will execute product roadmap and maintain our highly engaging and interactive Android apps.Key Job Responsibilities Design and implement key parts of the Android applicationCollaborate closely with the UX design and product management teams to define innovative UI and functionalities optimized for mobile platformsWork with internal business teams and product management to define requirements and develop technical specificationsIdentify and resolve compatibility issues  [TRUNCATED]",
+    "requirements": "Expert-level knowledge of Android with at least 3-years of experience developing Android-based applications and/or productsKnowledge of Android's common software design patterns, including the ones needed to develop connected applications with high-performing UI.  Deep understanding of the internals of the Android frameworksProficient in Java, C++, and embedded LinuxFull professional proficiency in EnglishPlusesSecurity/DRM experience a plusExperience in a startup environmentProficiency in Spanish",
+    "benefits": "Our company is building the next generation of video-on-demand (VOD). This is an exciting opportunity to be part of a fast-paced, entrepreneurial company that is shaping the future of Internet TV on a global scale. Some benefits include:Growing international team with colleagues from all around the world (Sweden, France, USA, Russia, Spain, Romania...to name a few).Open-space office structureMac Book ProAnd more!",
+    "location": "ES, , Chamberi | Madrid",
+    "department": null,
+    "salary_range": null,
+    "employment_type": "Full-time",
+    "required_experience": "Mid-Senior level",
+    "required_education": null,
+    "industry": "Entertainment",
+    "function": null,
+    "telecommuting": 0,
+    "has_company_logo": 0,
+    "has_questions": 0
+   },
+   "answer": {
+    "section_checks": {
+     "§1": "no",
+     "§2": "no",
+     "§3": "no",
+     "§4": "no",
+     "§5": "unclear"
+    },
+    "label": "ALLOWED",
+    "policy_sections": [],
+    "evidence": [],
+    "observations": [
+     "Company name is not given, but the profile describes the business (VOD in Europe, Madrid)",
+     "No logo and no salary are weak signals only",
+     "Role, requirements and benefits are coherent and realistic"
+    ],
+    "rationale": "There is no fee, data harvesting, money handling or unrealistic pay. The company is unnamed, but the profile is specific and consistent with the role and location, so §5 is not clearly met.",
+    "confidence": 0.8
+   }
+  }
+ ]
+}

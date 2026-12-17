@@ -1,0 +1,855 @@
+{
+ "split": "eval",
+ "results": [
+  {
+   "rung": "S0",
+   "description": "Keyword rules (no LLM)",
+   "source": "eval__s0_keywords",
+   "policy": "v1",
+   "metrics": {
+    "n": 400,
+    "failed": 0,
+    "system_fallbacks": 0,
+    "repaired": 0,
+    "confusion_matrix": {
+     "fraud": {
+      "VIOLATING": 3,
+      "NEEDS_REVIEW": 67,
+      "ALLOWED": 30
+     },
+     "legit": {
+      "VIOLATING": 8,
+      "NEEDS_REVIEW": 57,
+      "ALLOWED": 235
+     }
+    },
+    "primary": {
+     "precision": 0.2727,
+     "recall": 0.03,
+     "f1": 0.0541,
+     "tp": 3,
+     "fp": 8,
+     "fn": 97
+    },
+    "screening": {
+     "precision": 0.5185,
+     "recall": 0.7,
+     "f1": 0.5957,
+     "tp": 70,
+     "fp": 65,
+     "fn": 30
+    },
+    "per_label": {
+     "VIOLATING_vs_fraud": {
+      "precision": 0.2727,
+      "recall": 0.03,
+      "f1": 0.0541,
+      "tp": 3,
+      "fp": 8,
+      "fn": 97
+     },
+     "ALLOWED_vs_legit": {
+      "precision": 0.8868,
+      "recall": 0.7833,
+      "f1": 0.8319,
+      "tp": 235,
+      "fp": 30,
+      "fn": 65
+     },
+     "NEEDS_REVIEW_fraud_share": 0.5403
+    },
+    "review_rate_at_4_8pct": 0.213,
+    "fpr_violating": 0.0267,
+    "review_rate": {
+     "fraud": 0.67,
+     "legit": 0.19,
+     "all": 0.31
+    },
+    "latency_ms": {
+     "p50": 1,
+     "p95": 1,
+     "mean": 1
+    },
+    "tokens": {
+     "input": 0,
+     "output": 0
+    },
+    "cost_usd_total": 0.0,
+    "cost_usd_per_1000": 0.0,
+    "extra": {
+     "rows_with_output": 400,
+     "first_pass_ungrounded_rows": 0,
+     "shipped_invalid": 0,
+     "violating_without_valid_quote": 0,
+     "aggregator_agrees_with_llm": null,
+     "router_routed": 0
+    }
+   }
+  },
+  {
+   "rung": "S1",
+   "description": "1 LLM call, simple prompt, no harness",
+   "source": "eval__S1_raw",
+   "policy": "v1",
+   "metrics": {
+    "n": 400,
+    "failed": 0,
+    "system_fallbacks": 0,
+    "repaired": 0,
+    "confusion_matrix": {
+     "fraud": {
+      "VIOLATING": 14,
+      "NEEDS_REVIEW": 57,
+      "ALLOWED": 29
+     },
+     "legit": {
+      "VIOLATING": 1,
+      "NEEDS_REVIEW": 97,
+      "ALLOWED": 202
+     }
+    },
+    "primary": {
+     "precision": 0.9333,
+     "recall": 0.14,
+     "f1": 0.2435,
+     "tp": 14,
+     "fp": 1,
+     "fn": 86
+    },
+    "screening": {
+     "precision": 0.4201,
+     "recall": 0.71,
+     "f1": 0.5279,
+     "tp": 71,
+     "fp": 98,
+     "fn": 29
+    },
+    "per_label": {
+     "VIOLATING_vs_fraud": {
+      "precision": 0.9333,
+      "recall": 0.14,
+      "f1": 0.2435,
+      "tp": 14,
+      "fp": 1,
+      "fn": 86
+     },
+     "ALLOWED_vs_legit": {
+      "precision": 0.8745,
+      "recall": 0.6733,
+      "f1": 0.7608,
+      "tp": 202,
+      "fp": 29,
+      "fn": 98
+     },
+     "NEEDS_REVIEW_fraud_share": 0.3701
+    },
+    "review_rate_at_4_8pct": 0.3352,
+    "fpr_violating": 0.0033,
+    "review_rate": {
+     "fraud": 0.57,
+     "legit": 0.3233,
+     "all": 0.385
+    },
+    "latency_ms": {
+     "p50": 5580,
+     "p95": 7726,
+     "mean": 5663
+    },
+    "tokens": {
+     "input": 832383,
+     "output": 409824
+    },
+    "cost_usd_total": 0.2882,
+    "cost_usd_per_1000": 0.7204,
+    "extra": {
+     "rows_with_output": 400,
+     "first_pass_ungrounded_rows": 17,
+     "shipped_invalid": 46,
+     "violating_without_valid_quote": 0,
+     "aggregator_agrees_with_llm": null,
+     "router_routed": 0
+    }
+   }
+  },
+  {
+   "rung": "S2",
+   "description": "+ harness (grounding, repair, fallback)",
+   "source": "eval__S2_baseline",
+   "policy": "v1",
+   "metrics": {
+    "n": 400,
+    "failed": 0,
+    "system_fallbacks": 4,
+    "repaired": 50,
+    "confusion_matrix": {
+     "fraud": {
+      "VIOLATING": 15,
+      "NEEDS_REVIEW": 57,
+      "ALLOWED": 28
+     },
+     "legit": {
+      "VIOLATING": 1,
+      "NEEDS_REVIEW": 98,
+      "ALLOWED": 201
+     }
+    },
+    "primary": {
+     "precision": 0.9375,
+     "recall": 0.15,
+     "f1": 0.2586,
+     "tp": 15,
+     "fp": 1,
+     "fn": 85
+    },
+    "screening": {
+     "precision": 0.4211,
+     "recall": 0.72,
+     "f1": 0.5314,
+     "tp": 72,
+     "fp": 99,
+     "fn": 28
+    },
+    "per_label": {
+     "VIOLATING_vs_fraud": {
+      "precision": 0.9375,
+      "recall": 0.15,
+      "f1": 0.2586,
+      "tp": 15,
+      "fp": 1,
+      "fn": 85
+     },
+     "ALLOWED_vs_legit": {
+      "precision": 0.8777,
+      "recall": 0.67,
+      "f1": 0.7599,
+      "tp": 201,
+      "fp": 28,
+      "fn": 99
+     },
+     "NEEDS_REVIEW_fraud_share": 0.3677
+    },
+    "review_rate_at_4_8pct": 0.3383,
+    "fpr_violating": 0.0033,
+    "review_rate": {
+     "fraud": 0.57,
+     "legit": 0.3267,
+     "all": 0.3875
+    },
+    "latency_ms": {
+     "p50": 5867,
+     "p95": 11544,
+     "mean": 6431
+    },
+    "tokens": {
+     "input": 969165,
+     "output": 454585
+    },
+    "cost_usd_total": 0.3242,
+    "cost_usd_per_1000": 0.8105,
+    "extra": {
+     "rows_with_output": 400,
+     "first_pass_ungrounded_rows": 16,
+     "shipped_invalid": 0,
+     "violating_without_valid_quote": 0,
+     "aggregator_agrees_with_llm": null,
+     "router_routed": 0
+    }
+   }
+  },
+  {
+   "rung": "S3",
+   "description": "+ compact prompt (section checklist)",
+   "source": "eval_frozen",
+   "policy": "v1",
+   "metrics": {
+    "n": 400,
+    "failed": 0,
+    "system_fallbacks": 4,
+    "repaired": 16,
+    "confusion_matrix": {
+     "fraud": {
+      "VIOLATING": 14,
+      "NEEDS_REVIEW": 61,
+      "ALLOWED": 25
+     },
+     "legit": {
+      "VIOLATING": 0,
+      "NEEDS_REVIEW": 113,
+      "ALLOWED": 187
+     }
+    },
+    "primary": {
+     "precision": 1.0,
+     "recall": 0.14,
+     "f1": 0.2456,
+     "tp": 14,
+     "fp": 0,
+     "fn": 86
+    },
+    "screening": {
+     "precision": 0.3989,
+     "recall": 0.75,
+     "f1": 0.5208,
+     "tp": 75,
+     "fp": 113,
+     "fn": 25
+    },
+    "per_label": {
+     "VIOLATING_vs_fraud": {
+      "precision": 1.0,
+      "recall": 0.14,
+      "f1": 0.2456,
+      "tp": 14,
+      "fp": 0,
+      "fn": 86
+     },
+     "ALLOWED_vs_legit": {
+      "precision": 0.8821,
+      "recall": 0.6233,
+      "f1": 0.7305,
+      "tp": 187,
+      "fp": 25,
+      "fn": 113
+     },
+     "NEEDS_REVIEW_fraud_share": 0.3506
+    },
+    "review_rate_at_4_8pct": 0.3879,
+    "fpr_violating": 0.0,
+    "review_rate": {
+     "fraud": 0.61,
+     "legit": 0.3767,
+     "all": 0.435
+    },
+    "latency_ms": {
+     "p50": 4454,
+     "p95": 7406,
+     "mean": 4720
+    },
+    "tokens": {
+     "input": 889610,
+     "output": 340569
+    },
+    "cost_usd_total": 0.2592,
+    "cost_usd_per_1000": 0.6481,
+    "extra": {
+     "rows_with_output": 400,
+     "first_pass_ungrounded_rows": 15,
+     "shipped_invalid": 0,
+     "violating_without_valid_quote": 0,
+     "aggregator_agrees_with_llm": null,
+     "router_routed": 0
+    }
+   }
+  },
+  {
+   "rung": "S4",
+   "description": "+ code aggregator (decision rule from policy JSON)",
+   "source": "eval_frozen",
+   "policy": "v1",
+   "metrics": {
+    "n": 400,
+    "failed": 0,
+    "system_fallbacks": 4,
+    "repaired": 16,
+    "confusion_matrix": {
+     "fraud": {
+      "VIOLATING": 14,
+      "NEEDS_REVIEW": 61,
+      "ALLOWED": 25
+     },
+     "legit": {
+      "VIOLATING": 0,
+      "NEEDS_REVIEW": 113,
+      "ALLOWED": 187
+     }
+    },
+    "primary": {
+     "precision": 1.0,
+     "recall": 0.14,
+     "f1": 0.2456,
+     "tp": 14,
+     "fp": 0,
+     "fn": 86
+    },
+    "screening": {
+     "precision": 0.3989,
+     "recall": 0.75,
+     "f1": 0.5208,
+     "tp": 75,
+     "fp": 113,
+     "fn": 25
+    },
+    "per_label": {
+     "VIOLATING_vs_fraud": {
+      "precision": 1.0,
+      "recall": 0.14,
+      "f1": 0.2456,
+      "tp": 14,
+      "fp": 0,
+      "fn": 86
+     },
+     "ALLOWED_vs_legit": {
+      "precision": 0.8821,
+      "recall": 0.6233,
+      "f1": 0.7305,
+      "tp": 187,
+      "fp": 25,
+      "fn": 113
+     },
+     "NEEDS_REVIEW_fraud_share": 0.3506
+    },
+    "review_rate_at_4_8pct": 0.3879,
+    "fpr_violating": 0.0,
+    "review_rate": {
+     "fraud": 0.61,
+     "legit": 0.3767,
+     "all": 0.435
+    },
+    "latency_ms": {
+     "p50": 4454,
+     "p95": 7406,
+     "mean": 4720
+    },
+    "tokens": {
+     "input": 889610,
+     "output": 340569
+    },
+    "cost_usd_total": 0.2592,
+    "cost_usd_per_1000": 0.6481,
+    "extra": {
+     "rows_with_output": 400,
+     "first_pass_ungrounded_rows": 15,
+     "shipped_invalid": 0,
+     "violating_without_valid_quote": 0,
+     "aggregator_agrees_with_llm": "396/400",
+     "router_routed": 0
+    }
+   }
+  },
+  {
+   "rung": "S5",
+   "description": "+ rule router (contact / template history)",
+   "source": "eval_frozen",
+   "policy": "v1",
+   "metrics": {
+    "n": 400,
+    "failed": 0,
+    "system_fallbacks": 4,
+    "repaired": 16,
+    "confusion_matrix": {
+     "fraud": {
+      "VIOLATING": 14,
+      "NEEDS_REVIEW": 79,
+      "ALLOWED": 7
+     },
+     "legit": {
+      "VIOLATING": 0,
+      "NEEDS_REVIEW": 113,
+      "ALLOWED": 187
+     }
+    },
+    "primary": {
+     "precision": 1.0,
+     "recall": 0.14,
+     "f1": 0.2456,
+     "tp": 14,
+     "fp": 0,
+     "fn": 86
+    },
+    "screening": {
+     "precision": 0.4515,
+     "recall": 0.93,
+     "f1": 0.6078,
+     "tp": 93,
+     "fp": 113,
+     "fn": 7
+    },
+    "per_label": {
+     "VIOLATING_vs_fraud": {
+      "precision": 1.0,
+      "recall": 0.14,
+      "f1": 0.2456,
+      "tp": 14,
+      "fp": 0,
+      "fn": 86
+     },
+     "ALLOWED_vs_legit": {
+      "precision": 0.9639,
+      "recall": 0.6233,
+      "f1": 0.7571,
+      "tp": 187,
+      "fp": 7,
+      "fn": 113
+     },
+     "NEEDS_REVIEW_fraud_share": 0.4115
+    },
+    "review_rate_at_4_8pct": 0.3965,
+    "fpr_violating": 0.0,
+    "review_rate": {
+     "fraud": 0.79,
+     "legit": 0.3767,
+     "all": 0.48
+    },
+    "latency_ms": {
+     "p50": 4454,
+     "p95": 7406,
+     "mean": 4720
+    },
+    "tokens": {
+     "input": 889610,
+     "output": 340569
+    },
+    "cost_usd_total": 0.2592,
+    "cost_usd_per_1000": 0.6481,
+    "extra": {
+     "rows_with_output": 400,
+     "first_pass_ungrounded_rows": 15,
+     "shipped_invalid": 0,
+     "violating_without_valid_quote": 0,
+     "aggregator_agrees_with_llm": "396/400",
+     "router_routed": 18
+    }
+   }
+  },
+  {
+   "rung": "S6",
+   "description": "+ clarified §5 (policy change)",
+   "source": "eval__S6_v2s5",
+   "policy": "v2-s5",
+   "metrics": {
+    "n": 400,
+    "failed": 0,
+    "system_fallbacks": 4,
+    "repaired": 11,
+    "confusion_matrix": {
+     "fraud": {
+      "VIOLATING": 14,
+      "NEEDS_REVIEW": 78,
+      "ALLOWED": 8
+     },
+     "legit": {
+      "VIOLATING": 0,
+      "NEEDS_REVIEW": 84,
+      "ALLOWED": 216
+     }
+    },
+    "primary": {
+     "precision": 1.0,
+     "recall": 0.14,
+     "f1": 0.2456,
+     "tp": 14,
+     "fp": 0,
+     "fn": 86
+    },
+    "screening": {
+     "precision": 0.5227,
+     "recall": 0.92,
+     "f1": 0.6667,
+     "tp": 92,
+     "fp": 84,
+     "fn": 8
+    },
+    "per_label": {
+     "VIOLATING_vs_fraud": {
+      "precision": 1.0,
+      "recall": 0.14,
+      "f1": 0.2456,
+      "tp": 14,
+      "fp": 0,
+      "fn": 86
+     },
+     "ALLOWED_vs_legit": {
+      "precision": 0.9643,
+      "recall": 0.72,
+      "f1": 0.8244,
+      "tp": 216,
+      "fp": 8,
+      "fn": 84
+     },
+     "NEEDS_REVIEW_fraud_share": 0.4815
+    },
+    "review_rate_at_4_8pct": 0.304,
+    "fpr_violating": 0.0,
+    "review_rate": {
+     "fraud": 0.78,
+     "legit": 0.28,
+     "all": 0.405
+    },
+    "latency_ms": {
+     "p50": 4311,
+     "p95": 7274,
+     "mean": 4710
+    },
+    "tokens": {
+     "input": 898366,
+     "output": 327810
+    },
+    "cost_usd_total": 0.2537,
+    "cost_usd_per_1000": 0.6344,
+    "extra": {
+     "rows_with_output": 400,
+     "first_pass_ungrounded_rows": 8,
+     "shipped_invalid": 0,
+     "violating_without_valid_quote": 0,
+     "aggregator_agrees_with_llm": "396/400",
+     "router_routed": 25
+    }
+   }
+  },
+  {
+   "rung": "A1",
+   "description": "S4 + few-shot (4 worked examples)",
+   "source": "eval__A_fewshot",
+   "policy": "v1",
+   "metrics": {
+    "n": 400,
+    "failed": 0,
+    "system_fallbacks": 4,
+    "repaired": 12,
+    "confusion_matrix": {
+     "fraud": {
+      "VIOLATING": 13,
+      "NEEDS_REVIEW": 56,
+      "ALLOWED": 31
+     },
+     "legit": {
+      "VIOLATING": 1,
+      "NEEDS_REVIEW": 85,
+      "ALLOWED": 214
+     }
+    },
+    "primary": {
+     "precision": 0.9286,
+     "recall": 0.13,
+     "f1": 0.2281,
+     "tp": 13,
+     "fp": 1,
+     "fn": 87
+    },
+    "screening": {
+     "precision": 0.4452,
+     "recall": 0.69,
+     "f1": 0.5412,
+     "tp": 69,
+     "fp": 86,
+     "fn": 31
+    },
+    "per_label": {
+     "VIOLATING_vs_fraud": {
+      "precision": 0.9286,
+      "recall": 0.13,
+      "f1": 0.2281,
+      "tp": 13,
+      "fp": 1,
+      "fn": 87
+     },
+     "ALLOWED_vs_legit": {
+      "precision": 0.8735,
+      "recall": 0.7133,
+      "f1": 0.7853,
+      "tp": 214,
+      "fp": 31,
+      "fn": 86
+     },
+     "NEEDS_REVIEW_fraud_share": 0.3972
+    },
+    "review_rate_at_4_8pct": 0.2966,
+    "fpr_violating": 0.0033,
+    "review_rate": {
+     "fraud": 0.56,
+     "legit": 0.2833,
+     "all": 0.3525
+    },
+    "latency_ms": {
+     "p50": 4076,
+     "p95": 7453,
+     "mean": 4509
+    },
+    "tokens": {
+     "input": 2379742,
+     "output": 290046
+    },
+    "cost_usd_total": 0.383,
+    "cost_usd_per_1000": 0.9575,
+    "extra": {
+     "rows_with_output": 400,
+     "first_pass_ungrounded_rows": 11,
+     "shipped_invalid": 0,
+     "violating_without_valid_quote": 0,
+     "aggregator_agrees_with_llm": "383/400",
+     "router_routed": 0
+    }
+   }
+  },
+  {
+   "rung": "A2",
+   "description": "One Haiku call per section (fan-out) + aggregator",
+   "source": "eval__A_fanout",
+   "policy": "v1",
+   "metrics": {
+    "n": 400,
+    "failed": 0,
+    "system_fallbacks": 6,
+    "repaired": 22,
+    "confusion_matrix": {
+     "fraud": {
+      "VIOLATING": 11,
+      "NEEDS_REVIEW": 70,
+      "ALLOWED": 19
+     },
+     "legit": {
+      "VIOLATING": 0,
+      "NEEDS_REVIEW": 135,
+      "ALLOWED": 165
+     }
+    },
+    "primary": {
+     "precision": 1.0,
+     "recall": 0.11,
+     "f1": 0.1982,
+     "tp": 11,
+     "fp": 0,
+     "fn": 89
+    },
+    "screening": {
+     "precision": 0.375,
+     "recall": 0.81,
+     "f1": 0.5127,
+     "tp": 81,
+     "fp": 135,
+     "fn": 19
+    },
+    "per_label": {
+     "VIOLATING_vs_fraud": {
+      "precision": 1.0,
+      "recall": 0.11,
+      "f1": 0.1982,
+      "tp": 11,
+      "fp": 0,
+      "fn": 89
+     },
+     "ALLOWED_vs_legit": {
+      "precision": 0.8967,
+      "recall": 0.55,
+      "f1": 0.6818,
+      "tp": 165,
+      "fp": 19,
+      "fn": 135
+     },
+     "NEEDS_REVIEW_fraud_share": 0.3415
+    },
+    "review_rate_at_4_8pct": 0.462,
+    "fpr_violating": 0.0,
+    "review_rate": {
+     "fraud": 0.7,
+     "legit": 0.45,
+     "all": 0.5125
+    },
+    "latency_ms": {
+     "p50": 3916,
+     "p95": 10619,
+     "mean": 6115
+    },
+    "tokens": {
+     "input": 3969151,
+     "output": 487338
+    },
+    "cost_usd_total": 0.6406,
+    "cost_usd_per_1000": 1.6015,
+    "extra": {
+     "rows_with_output": 400,
+     "first_pass_ungrounded_rows": 22,
+     "shipped_invalid": 0,
+     "violating_without_valid_quote": 0,
+     "aggregator_agrees_with_llm": "394/400",
+     "router_routed": 0
+    }
+   }
+  },
+  {
+   "rung": "A8",
+   "description": "Orchestrator agent + tools (specialist sub-agents, history lookup, quote check)",
+   "source": "eval__A_agent",
+   "policy": "v1",
+   "metrics": {
+    "n": 400,
+    "failed": 0,
+    "system_fallbacks": 0,
+    "repaired": 10,
+    "confusion_matrix": {
+     "fraud": {
+      "VIOLATING": 11,
+      "NEEDS_REVIEW": 84,
+      "ALLOWED": 5
+     },
+     "legit": {
+      "VIOLATING": 0,
+      "NEEDS_REVIEW": 133,
+      "ALLOWED": 167
+     }
+    },
+    "primary": {
+     "precision": 1.0,
+     "recall": 0.11,
+     "f1": 0.1982,
+     "tp": 11,
+     "fp": 0,
+     "fn": 89
+    },
+    "screening": {
+     "precision": 0.4167,
+     "recall": 0.95,
+     "f1": 0.5793,
+     "tp": 95,
+     "fp": 133,
+     "fn": 5
+    },
+    "per_label": {
+     "VIOLATING_vs_fraud": {
+      "precision": 1.0,
+      "recall": 0.11,
+      "f1": 0.1982,
+      "tp": 11,
+      "fp": 0,
+      "fn": 89
+     },
+     "ALLOWED_vs_legit": {
+      "precision": 0.9709,
+      "recall": 0.5567,
+      "f1": 0.7076,
+      "tp": 167,
+      "fp": 5,
+      "fn": 133
+     },
+     "NEEDS_REVIEW_fraud_share": 0.3871
+    },
+    "review_rate_at_4_8pct": 0.4624,
+    "fpr_violating": 0.0,
+    "review_rate": {
+     "fraud": 0.84,
+     "legit": 0.4433,
+     "all": 0.5425
+    },
+    "latency_ms": {
+     "p50": 11233,
+     "p95": 17943,
+     "mean": 12000
+    },
+    "tokens": {
+     "input": 4938805,
+     "output": 825214
+    },
+    "cost_usd_total": 0.9065,
+    "cost_usd_per_1000": 2.2662,
+    "extra": {
+     "rows_with_output": 400,
+     "first_pass_ungrounded_rows": 8,
+     "shipped_invalid": 0,
+     "violating_without_valid_quote": 0,
+     "aggregator_agrees_with_llm": "400/400",
+     "router_routed": 0
+    }
+   }
+  }
+ ]
+}

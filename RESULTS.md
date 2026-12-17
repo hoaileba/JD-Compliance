@@ -17,6 +17,25 @@ Frozen evaluation on the **fixed 400 eval postings** (`data/eval_ids.json`: 100 
 
 ---
 
+### Names used in this file
+
+We built the labeler one step at a time; each step adds exactly one thing to the step before it.
+
+| Name | What it is |
+|---|---|
+| S0 | Keyword rules (regular expressions), no AI model |
+| S1 | One call to Claude Haiku 5.5 that returns a label; its answer is not checked |
+| S2 | S1 + answer checking: valid JSON, known section ids, every quote found word for word in the posting; one retry, then human review |
+| S3 | S2 + checklist prompt: the model answers yes / no / unclear for every policy section before it gives a label |
+| S4 | S3 + label computed by code from those answers and the rules in the policy file |
+| **S5** | **S4 + repeat-fraud router: an ALLOWED posting whose contact or text template matches a known scam goes to human review. Selected.** |
+| S6 | S5 with §5 reworded (policy v2-s5) so a missing company profile alone is not suspicious. A proposal, because it changes the brief's policy |
+| A1–A10 | Alternatives measured and rejected: few-shot examples (A1), one call per section (A2), Sonnet / Opus (A3 / A4), GPT-5.6 Luna / Mistral Large / Llama 4 (A5–A7), tool-using agent (A8), self-hosted Qwen3.5-9B alone (A9) or as a pre-filter in front of Haiku (A10) |
+
+Other terms: **dev data** is the 17,480 postings outside the fixed 400; **dev_bench** is 200 of them (50 fraud / 150 legit) used to choose configurations. A **false takedown** is a legitimate posting labeled VIOLATING. **Review load @4.8%** is the share of postings an analyst must look at, re-weighted from the eval's 25% fraud rate to the real 4.8%.
+
+---
+
 ## 2. Headline Metrics on the Fixed 400 Eval Set
 
 Accuracy is **not** led with (all-legit scores `95.2%` at `4.8%` fraud prevalence). Below are the frozen metrics for **`v1` (`S3/S4` vs `S5`)** and integrated default **`v2-s5` (`S6`)**:
@@ -27,7 +46,19 @@ Accuracy is **not** led with (all-legit scores `95.2%` at `4.8%` fraud prevalenc
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
 | **`S3 / S4` (`compact` + agg)** | `v1` | **1.00 / 0.14 / 0.25** | **0 / 300** | 0.75 (75/100) | — | 0.88 | 39% | 4.5 s / 7.4 s | `$0.65` |
 | **`S5` (`S4` + Rule Router)** | `v1` | **1.00 / 0.14 / 0.25** | **0 / 300** | 0.75 (75/100) | **0.93** (93/100) | **0.96** | 40% | 4.5 s / 7.4 s | `$0.65` |
-| **`S6` (`S5` + §5 `v2-s5`, Default)** | `v2-s5` | **1.00 / 0.14 / 0.25** | **0 / 300** | 0.67 (67/100) | **0.92** (92/100) | **0.96** | **30%** | **4.3 s / 7.3 s** | **`$0.63`** |
+| **`S6` (`S5` + §5 `v2-s5`, proposal)** | `v2-s5` | **1.00 / 0.14 / 0.25** | **0 / 300** | 0.67 (67/100) | **0.92** (92/100) | **0.96** | **30%** | **4.3 s / 7.3 s** | **`$0.63`** |
+
+> **S5 vs S6.** S6 rewrites the brief's §5 wording, so under the frozen selection rule (policy v1 only) **S5 is the selected configuration** and S6 is a proposal to the policy owner. The Docker Compose demo defaults to `v2-s5` to show the policy-change path; set `DEFAULT_POLICY_VERSION=v1` to run the brief's policy.
+
+### 2.1b Per-label view (fixed 400)
+
+VIOLATING and ALLOWED are automatic decisions; NEEDS_REVIEW sends the posting to an analyst. "Fraud → ALLOWED" is fraud that goes live unreviewed.
+
+| Config | P / R / F1 (VIOLATING) | P / R / F1 (ALLOWED) | Legit → VIOLATING | Fraud → ALLOWED | Review @4.8% | P(ALLOWED) @4.8% |
+|---|---:|---:|---:|---:|---:|---:|
+| `S4` | 1.00 / 0.14 / 0.25 | 0.882 / 0.62 / 0.73 | 0 / 300 | 25 / 100 | 39% | 0.980 |
+| **`S5` (selected)** | 1.00 / 0.14 / 0.25 | 0.964 / 0.62 / 0.75 | 0 / 300 | **7 / 100** | 40% | 0.994 |
+| `S6` (proposal) | 1.00 / 0.14 / 0.25 | 0.964 / 0.72 / 0.82 | 0 / 300 | 8 / 100 | **30%** | 0.994 |
 
 - **Repairs & Fallbacks:** Under `v1`: **16** repair attempts (**12** repaired cleanly, **4** fallbacks, **0** failed). Under `v2-s5`: **11** repair attempts (**7** repaired cleanly, **4** fallbacks, **0** failed).
 - **Router gain & caveat:** Under `v1` (`S5`), router caught **18/18** gold frauds (`0` FP), cutting leaked frauds `25 → 7`. Under `v2-s5` (`S6`), it caught **25/25** gold frauds (`0` FP), holding Screening Recall at **0.92** while cutting projected `4.8%`-prevalence review from **40% → 30%** (`29` fewer legit postings queued per `300`). *Caveat:* `69/100` eval frauds share a reposted template/contact with dev vs `3/300` legit; brand-new unseen campaigns produce no router signal.
@@ -68,19 +99,34 @@ Accuracy is **not** led with (all-legit scores `95.2%` at `4.8%` fraud prevalenc
 | **`S3 / S4 / S5` (`v1`)** | 889,610 | 340,569 | `$0.259` | **`$0.65`** | 237.4 s (`1.69/s`) | 4.5 s / 7.4 s |
 | **`S6` (`v2-s5`)** | 898,366 | 327,810 | `$0.254` | **`$0.63`** | 237.5 s (`1.68/s`) | **4.3 s / 7.3 s** |
 
+
+### 2.5 Check beyond the eval set (2,000 further dev postings)
+
+The eval has only 300 legitimate and 100 fraudulent postings, so we re-ran the frozen `S3/S4` prompt on 2,000 dev postings outside `dev_bench`, which were not used to choose the prompt or model (500 fraud / 1,500 legit):
+
+| Set | Legit → VIOLATING | Screening recall (model only) | Legit sent to review |
+|---|---:|---:|---:|
+| `dev_bench` (200) | 0 / 150 | 0.84 | 0.44 |
+| 2,000 further dev postings | **4 / 1,500 (0.27%)** | **0.754** | 0.41 |
+| Eval (400) | 0 / 300 | 0.75 | 0.38 |
+
+"Zero false takedowns" therefore holds on eval but is not a guarantee: the larger set puts the rate at about 0.3%.
+
 ---
 
 ## 3. Solution Ladder (`S0 → S6`) & Measured Alternatives (`dev_bench`, 200 Rows)
+
+Every table in this section can be recomputed offline from [research/](research/README.md) (`python -m experiments.ladder --split eval`).
 
 | Rung / Alt | Setup | Primary P / R | FP | Screen R | Rev @4.8% | p95 | `$/1k` | Outcome |
 |---|---|---|---:|---:|---:|---:|---:|---|
 | **`S0`** | Regex/keyword rules | 0.14 / 0.02 | **6** | 0.64 | 18% | 0.0 s | `$0.00` | Rejected (high FP, code-coupled) |
 | **`S1`** | 1-call LLM, no validator | 1.00 / 0.12 | 0 | 0.78 | 38% | 7.8 s | `$0.74` | Rejected (`9/200` dev, `46/400` eval broken JSON) |
 | **`S2`** | + Validator, 1× repair, fallback | 1.00 / 0.10 | 0 | 0.76 | 40% | 10.6 s | `$0.80` | Superseded by `S3` |
-| **`S3`** | + Compact checklist prompt | 1.00 / 0.10 | 0 | 0.84 | 45% | 7.5 s | `$0.68` | Eliminated false accusation on eval job `3174` |
+| **`S3`** | + Compact checklist prompt | 1.00 / 0.10 | 0 | 0.84 | 45% | 7.5 s | `$0.68` | Removed S2's one false takedown (eval job `3174`, observed after the freeze) |
 | **`S4`** | + Declarative aggregator (`on_match`) | 1.00 / 0.10 | 0 | 0.84 | 45% | 7.5 s | `$0.68` | Policy JSON controls label logic |
 | **`S5`** | **+ History router (`v1`)** | **1.00 / 0.10** | **0** | **1.00** | 46% | 7.5 s | `$0.68` | +16 pt dev recall for +1 pt review |
-| **`S6`** | **+ Clarified §5 `v2-s5` (Default)** | **1.00 / 0.10** | **0** | **0.94** | **34%** | **7.0 s** | **`$0.67`** | Best balance (-12 pt dev / -10 pt eval review) |
+| **`S6`** | **+ Clarified §5 `v2-s5` (proposal)** | **1.00 / 0.10** | **0** | **0.94** | **34%** | **7.0 s** | **`$0.67`** | Best balance (-12 pt dev / -10 pt eval review) |
 | `A1` | `S4` + 4 few-shot examples | 1.00 / 0.12 | 0 | 0.68 | 36% | 6.9 s | `$0.98` | Rejected (-16 pt recall; policy-coupled) |
 | `A2` | 5-call per-section fan-out | 1.00 / 0.12 | 0 | 0.88 | 56% | 7.8 s | `$1.65` | Rejected (2.4× cost, loses cross-section context) |
 | `A8` | Tool-using orchestrator | 1.00 / 0.10 | 0 | 1.00 | 54% | **20.7 s** | `$2.38` | Rejected (2.7× slower, 3.5× cost; eval: `$2.27`, p95 `17.9 s`) |
@@ -88,6 +134,19 @@ Accuracy is **not** led with (all-legit scores `95.2%` at `4.8%` fraud prevalenc
 | `A5 / A6 / A7` | GPT-5.6 Luna / Mistral Large / Llama 4 | 0.47–0.59 / 0.26–0.28 | **9–16** | 0.84–0.92 | 38–54% | 4.2–9.3 s | `$0.53–$1.15` | Rejected (unacceptable false accusations) |
 
 - **Classical TF-IDF + Logistic Regression baseline:** `P=0.85 / R=0.96 / F1=0.90`, `ROC-AUC=0.99` (`0.36 ms/posting` CPU). Unsuitable as the policy labeler (zero citations, cannot follow policy edits, relies on template memorization).
+
+
+### 3.1 Self-hosted small model (Qwen3.5-9B, nice-to-have)
+
+Qwen/Qwen3.5-9B in BF16 on vLLM (2× NVIDIA A40, data-parallel), thinking off, same prompt and validator, one call per section. Both configurations were frozen on dev and re-checked on 2,000 further dev postings before one eval run:
+
+| Config (eval 400) | Legit → VIOLATING | Fraud → ALLOWED | Review @4.8% | Haiku calls | p95 |
+|---|---:|---:|---:|---:|---:|
+| `S5` Haiku + router (selected) | 0 / 300 | 7 / 100 | 40% | 100% | 7.4 s |
+| `A9` Qwen alone | **41 / 300** | 14 / 100 | 44% | 0% | 32 s |
+| `A10` Qwen pre-filter → Haiku `S4` + router | 0 / 300 | 7 / 100 | **33%** | **64.5%** | 32 s + Haiku |
+
+Qwen alone cannot label (14% false takedowns). As a pre-filter it keeps S5's quality, cuts Haiku calls by a third and review load by 7 points, but its p95 fails our 20 s rule; on an idle server one posting takes p95 15 s (5.6 calls per posting, many repairs for section-id and quote errors). Thinking mode cut false takedowns 9 → 5 on dev but took ~5 minutes per posting. Rejected for now; candidate once one-call prompting or FP8 serving brings latency down.
 
 ---
 

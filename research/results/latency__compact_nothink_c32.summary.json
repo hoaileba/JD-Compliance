@@ -1,0 +1,84 @@
+{
+  "n": 200,
+  "failed": 0,
+  "system_fallbacks": 15,
+  "repaired": 60,
+  "confusion_matrix": {
+    "fraud": {
+      "VIOLATING": 12,
+      "NEEDS_REVIEW": 29,
+      "ALLOWED": 9
+    },
+    "legit": {
+      "VIOLATING": 8,
+      "NEEDS_REVIEW": 47,
+      "ALLOWED": 95
+    }
+  },
+  "primary": {
+    "precision": 0.6,
+    "recall": 0.24,
+    "f1": 0.3429,
+    "tp": 12,
+    "fp": 8,
+    "fn": 38
+  },
+  "screening": {
+    "precision": 0.4271,
+    "recall": 0.82,
+    "f1": 0.5616,
+    "tp": 41,
+    "fp": 55,
+    "fn": 9
+  },
+  "per_label": {
+    "VIOLATING_vs_fraud": {
+      "precision": 0.6,
+      "recall": 0.24,
+      "f1": 0.3429,
+      "tp": 12,
+      "fp": 8,
+      "fn": 38
+    },
+    "ALLOWED_vs_legit": {
+      "precision": 0.9135,
+      "recall": 0.6333,
+      "f1": 0.748,
+      "tp": 95,
+      "fp": 9,
+      "fn": 55
+    },
+    "NEEDS_REVIEW_fraud_share": 0.3816
+  },
+  "review_rate_at_4_8pct": 0.3261,
+  "fpr_violating": 0.0533,
+  "review_rate": {
+    "fraud": 0.58,
+    "legit": 0.3133,
+    "all": 0.38
+  },
+  "latency_ms": {
+    "p50": 9465,
+    "p95": 29198,
+    "mean": 13611
+  },
+  "tokens": {
+    "input": 381109,
+    "output": 60380
+  },
+  "cost_usd_total": 0.0,
+  "cost_usd_per_1000": 0.0,
+  "config": {
+    "split": "dev_bench",
+    "model": "qwen3.5-9b#nothink",
+    "variant": "compact",
+    "prompt_hash": "a4ee70f9b948f2db",
+    "policy": "v1",
+    "raw": false,
+    "dataset_revision": "a751f55136a26da3c36e26aa207a9e187ca24b45",
+    "concurrency": 32,
+    "wall_s_this_run": 97.0,
+    "rows_this_run": 200,
+    "throughput_per_s": 2.06
+  }
+}

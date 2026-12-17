@@ -1,0 +1,63 @@
+{
+  "n": 200,
+  "failed": 0,
+  "system_fallbacks": 1,
+  "repaired": 25,
+  "confusion_matrix": {
+    "fraud": {
+      "VIOLATING": 13,
+      "NEEDS_REVIEW": 29,
+      "ALLOWED": 8
+    },
+    "legit": {
+      "VIOLATING": 9,
+      "NEEDS_REVIEW": 56,
+      "ALLOWED": 85
+    }
+  },
+  "primary": {
+    "precision": 0.5909,
+    "recall": 0.26,
+    "f1": 0.3611,
+    "tp": 13,
+    "fp": 9,
+    "fn": 37
+  },
+  "screening": {
+    "precision": 0.3925,
+    "recall": 0.84,
+    "f1": 0.535,
+    "tp": 42,
+    "fp": 65,
+    "fn": 8
+  },
+  "fpr_violating": 0.06,
+  "review_rate": {
+    "fraud": 0.58,
+    "legit": 0.3733,
+    "all": 0.425
+  },
+  "latency_ms": {
+    "p50": 3978,
+    "p95": 9253,
+    "mean": 4532
+  },
+  "tokens": {
+    "input": 304980,
+    "output": 60506
+  },
+  "cost_usd_total": 0.1404,
+  "cost_usd_per_1000": 0.7018,
+  "config": {
+    "split": "dev_bench",
+    "model": "openai/gpt-5.6-luna#low",
+    "variant": "compact",
+    "prompt_hash": "a4ee70f9b948f2db",
+    "policy": "v1",
+    "dataset_revision": "a751f55136a26da3c36e26aa207a9e187ca24b45",
+    "concurrency": 8,
+    "wall_s_this_run": 122.6,
+    "rows_this_run": 200,
+    "throughput_per_s": 1.63
+  }
+}

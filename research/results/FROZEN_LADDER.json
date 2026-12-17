@@ -1,0 +1,122 @@
+{
+ "frozen_at": "2026-12-16",
+ "dataset_revision": "a751f55136a26da3c36e26aa207a9e187ca24b45",
+ "selected_on_dev": "S5",
+ "selection_rule": [
+  "0 legit postings labeled VIOLATING",
+  "review workload at 4.8% prevalence <= S3 + 2 points",
+  "p95 <= 20 s and cost <= $2/1k",
+  "then highest screening recall; ties -> lower workload, lower cost, later rung",
+  "only configs under the brief's policy v1 are eligible; S6 (policy change) is a recommendation"
+ ],
+ "rule_revision_note": "rule revised once on dev before any ladder eval run (first draft rejected a +16-pt recall gain for +1 pt workload)",
+ "deterministic_code": {
+  "lab/aggregate.py": "88f561ee8b3bd954",
+  "lab/router.py": "e598b5d4e2d50b3a",
+  "experiments/s0_keywords.py": "fcb495a9e055f8d8",
+  "experiments/ladder.py": "e1925247e7d8aa88"
+ },
+ "router_history_for_eval": "all dev rows (gold_train + teacher + dev_bench); eval rows never in history",
+ "eval_configs": [
+  {
+   "rung": "S1",
+   "model": "anthropic/claude-haiku-5.5",
+   "variant": "baseline",
+   "policy": "v1",
+   "raw": true,
+   "prompt_hash": "bf9ff413e4edc5c3",
+   "policy_hash": "4f37a88b1e556539",
+   "run_name": "eval__S1_raw"
+  },
+  {
+   "rung": "S2",
+   "model": "anthropic/claude-haiku-5.5",
+   "variant": "baseline",
+   "policy": "v1",
+   "raw": false,
+   "prompt_hash": "bf9ff413e4edc5c3",
+   "policy_hash": "4f37a88b1e556539",
+   "run_name": "eval__S2_baseline"
+  },
+  {
+   "rung": "S6",
+   "model": "anthropic/claude-haiku-5.5",
+   "variant": "compact",
+   "policy": "v2-s5",
+   "raw": false,
+   "prompt_hash": "a4ee70f9b948f2db",
+   "policy_hash": "91b1a8e49354c611",
+   "run_name": "eval__S6_v2s5"
+  },
+  {
+   "rung": "A1",
+   "model": "anthropic/claude-haiku-5.5",
+   "variant": "fewshot",
+   "policy": "v1",
+   "raw": false,
+   "prompt_hash": "fb2c494e9d494e95",
+   "policy_hash": "4f37a88b1e556539",
+   "run_name": "eval__A_fewshot"
+  },
+  {
+   "rung": "A2",
+   "model": "anthropic/claude-haiku-5.5",
+   "variant": "fanout",
+   "policy": "v1",
+   "raw": false,
+   "prompt_hash": "99cb6fbe1eaa4305",
+   "policy_hash": "4f37a88b1e556539",
+   "run_name": "eval__A_fanout"
+  },
+  {
+   "rung": "A8",
+   "model": "anthropic/claude-haiku-5.5",
+   "variant": "agent",
+   "policy": "v1",
+   "raw": false,
+   "prompt_hash": "feaa4e97676793ec",
+   "policy_hash": "4f37a88b1e556539",
+   "run_name": "eval__A_agent",
+   "agent_code": "c15ae6557d90c054",
+   "added_note": "added 2026-12-16 after the ladder; dev result (A8 fails p95<=20s and cost<=$2/1k, selection stays S5) fixed before its eval run"
+  },
+  {
+   "rung": "A9",
+   "model": "qwen3.5-9b#nothink",
+   "variant": "fanout",
+   "policy": "v1",
+   "raw": false,
+   "prompt_hash": "99cb6fbe1eaa4305",
+   "run_name": "eval__A9_qwen_fanout",
+   "frozen_at": "2026-12-17",
+   "serving": {
+    "engine": "vLLM 0.35.0",
+    "weights": "Qwen/Qwen3.5-9B",
+    "dtype": "bfloat16",
+    "quantization": null,
+    "hardware": "2x NVIDIA A40 48GB, data-parallel 2",
+    "thinking": "off (chat_template_kwargs.enable_thinking=false)",
+    "max_model_len": 16384,
+    "temperature": 0
+   },
+   "lab/labeler.py": "46e8e323b5e15f1d",
+   "chosen_because": "dev_bench: SLM alone is NOT a candidate labeler (21/150 FP); frozen only as the input of A10 and to report the SLM honestly"
+  },
+  {
+   "rung": "A10",
+   "composite": true,
+   "frozen_at": "2026-12-17",
+   "rule": "if A9 (Qwen fanout) label == ALLOWED -> final ALLOWED (no Haiku call); else final = Haiku S4 label (eval_frozen.jsonl + code aggregator)",
+   "secondary_report": "same, then S5 router applied to every final ALLOWED (identical code/history to ladder S5)",
+   "inputs": {
+    "qwen": "eval__A9_qwen_fanout",
+    "haiku": "eval_frozen (reused, no new Haiku calls)"
+   },
+   "chosen_because": "fixed on dev_bench (0 FP, recall 0.84 = Haiku, -33% Haiku calls); re-checked as a pre-registered rule on the 2000-row teacher split before eval: FP 4 vs 4, screening R 0.740 vs 0.754, legit review 0.362 vs 0.409, -31.5% Haiku calls"
+  }
+ ],
+ "reused_eval_runs": {
+  "S3/S4/S5": "eval_frozen.jsonl (FROZEN.json, run once earlier); S4/S5 add deterministic code only"
+ },
+ "dev_only": "A3-A7 (Sonnet, Opus, Luna, Mistral, Llama): not run on eval, cost or FP already disqualifying on dev"
+}

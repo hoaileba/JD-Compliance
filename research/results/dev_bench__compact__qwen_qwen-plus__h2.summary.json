@@ -1,0 +1,63 @@
+{
+  "n": 200,
+  "failed": 0,
+  "system_fallbacks": 60,
+  "repaired": 89,
+  "confusion_matrix": {
+    "fraud": {
+      "VIOLATING": 4,
+      "NEEDS_REVIEW": 44,
+      "ALLOWED": 2
+    },
+    "legit": {
+      "VIOLATING": 4,
+      "NEEDS_REVIEW": 106,
+      "ALLOWED": 40
+    }
+  },
+  "primary": {
+    "precision": 0.5,
+    "recall": 0.08,
+    "f1": 0.1379,
+    "tp": 4,
+    "fp": 4,
+    "fn": 46
+  },
+  "screening": {
+    "precision": 0.3038,
+    "recall": 0.96,
+    "f1": 0.4615,
+    "tp": 48,
+    "fp": 110,
+    "fn": 2
+  },
+  "fpr_violating": 0.0267,
+  "review_rate": {
+    "fraud": 0.88,
+    "legit": 0.7067,
+    "all": 0.75
+  },
+  "latency_ms": {
+    "p50": 3331,
+    "p95": 8217,
+    "mean": 4154
+  },
+  "tokens": {
+    "input": 420428,
+    "output": 73159
+  },
+  "cost_usd_total": 0.1273,
+  "cost_usd_per_1000": 0.6366,
+  "config": {
+    "split": "dev_bench",
+    "model": "qwen/qwen-plus",
+    "variant": "compact",
+    "prompt_hash": "a4ee70f9b948f2db",
+    "policy": "v1",
+    "dataset_revision": "a751f55136a26da3c36e26aa207a9e187ca24b45",
+    "concurrency": 8,
+    "wall_s_this_run": 105.3,
+    "rows_this_run": 200,
+    "throughput_per_s": 1.9
+  }
+}

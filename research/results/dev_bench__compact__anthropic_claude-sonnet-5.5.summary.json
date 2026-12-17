@@ -1,0 +1,63 @@
+{
+  "n": 200,
+  "failed": 0,
+  "system_fallbacks": 0,
+  "repaired": 2,
+  "confusion_matrix": {
+    "fraud": {
+      "VIOLATING": 5,
+      "NEEDS_REVIEW": 30,
+      "ALLOWED": 15
+    },
+    "legit": {
+      "VIOLATING": 0,
+      "NEEDS_REVIEW": 31,
+      "ALLOWED": 119
+    }
+  },
+  "primary": {
+    "precision": 1.0,
+    "recall": 0.1,
+    "f1": 0.1818,
+    "tp": 5,
+    "fp": 0,
+    "fn": 45
+  },
+  "screening": {
+    "precision": 0.5303,
+    "recall": 0.7,
+    "f1": 0.6034,
+    "tp": 35,
+    "fp": 31,
+    "fn": 15
+  },
+  "fpr_violating": 0.0,
+  "review_rate": {
+    "fraud": 0.6,
+    "legit": 0.2067,
+    "all": 0.305
+  },
+  "latency_ms": {
+    "p50": 2295,
+    "p95": 5435,
+    "mean": 2728
+  },
+  "tokens": {
+    "input": 434297,
+    "output": 58353
+  },
+  "cost_usd_total": 1.4521,
+  "cost_usd_per_1000": 7.2606,
+  "config": {
+    "split": "dev_bench",
+    "model": "anthropic/claude-sonnet-5.5",
+    "variant": "compact",
+    "prompt_hash": "a4ee70f9b948f2db",
+    "policy": "v1",
+    "dataset_revision": "a751f55136a26da3c36e26aa207a9e187ca24b45",
+    "concurrency": 8,
+    "wall_s_this_run": 69.2,
+    "rows_this_run": 200,
+    "throughput_per_s": 2.89
+  }
+}

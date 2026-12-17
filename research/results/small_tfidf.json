@@ -1,0 +1,18 @@
+{
+  "gold": {
+    "train_rows": 17280,
+    "train_s": 8.8,
+    "infer_ms_per_posting": 0.362,
+    "eval_vs_gold": {
+      "threshold": 0.16,
+      "precision": 0.8496,
+      "recall": 0.96,
+      "f1": 0.9014,
+      "tp": 96,
+      "fp": 17,
+      "fn": 4,
+      "roc_auc": 0.9927,
+      "pr_auc": 0.9811
+    }
+  }
+}

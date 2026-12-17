@@ -1,0 +1,63 @@
+{
+  "n": 200,
+  "failed": 0,
+  "system_fallbacks": 54,
+  "repaired": 78,
+  "confusion_matrix": {
+    "fraud": {
+      "VIOLATING": 3,
+      "NEEDS_REVIEW": 40,
+      "ALLOWED": 7
+    },
+    "legit": {
+      "VIOLATING": 14,
+      "NEEDS_REVIEW": 65,
+      "ALLOWED": 71
+    }
+  },
+  "primary": {
+    "precision": 0.1765,
+    "recall": 0.06,
+    "f1": 0.0896,
+    "tp": 3,
+    "fp": 14,
+    "fn": 47
+  },
+  "screening": {
+    "precision": 0.3525,
+    "recall": 0.86,
+    "f1": 0.5,
+    "tp": 43,
+    "fp": 79,
+    "fn": 7
+  },
+  "fpr_violating": 0.0933,
+  "review_rate": {
+    "fraud": 0.8,
+    "legit": 0.4333,
+    "all": 0.525
+  },
+  "latency_ms": {
+    "p50": 2171,
+    "p95": 6259,
+    "mean": 3300
+  },
+  "tokens": {
+    "input": 381974,
+    "output": 38703
+  },
+  "cost_usd_total": 0.1323,
+  "cost_usd_per_1000": 0.6616,
+  "config": {
+    "split": "dev_bench",
+    "model": "meta-llama/llama-4-maverick",
+    "variant": "compact",
+    "prompt_hash": "a4ee70f9b948f2db",
+    "policy": "v1",
+    "dataset_revision": "a751f55136a26da3c36e26aa207a9e187ca24b45",
+    "concurrency": 8,
+    "wall_s_this_run": 84.0,
+    "rows_this_run": 200,
+    "throughput_per_s": 2.38
+  }
+}
